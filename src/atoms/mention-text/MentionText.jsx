@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Identicon } from '@atoms/identicons'
 import { walletPreview } from '@utils/string'
 import { parseMentions, extractMentionAddresses } from '@utils/mentions'
+import { splitLinks } from '@utils/links.mjs'
 import { useUsers } from '@data/swr'
 import styles from './MentionText.module.scss'
 
@@ -44,7 +45,6 @@ export default function MentionText({ content }) {
   const [users] = useUsers(addresses)
 
   if (segments.length === 0) return content
-  if (segments.length === 1 && segments[0].type === 'text') return content
 
   return (
     <>
@@ -52,9 +52,27 @@ export default function MentionText({ content }) {
         seg.type === 'mention' ? (
           <MentionLink key={i} address={seg.value} user={users[seg.value]} />
         ) : (
-          seg.value
+          <LinkedText key={i} text={seg.value} />
         )
       )}
     </>
+  )
+}
+
+function LinkedText({ text }) {
+  return splitLinks(text).map((part, i) =>
+    part.href ? (
+      <a
+        key={i}
+        href={part.href}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className={styles.textLink}
+      >
+        {part.text}
+      </a>
+    ) : (
+      <Fragment key={i}>{part.text}</Fragment>
+    )
   )
 }
