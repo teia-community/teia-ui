@@ -14,9 +14,25 @@ import CopyrightFilters, {
 } from '@components/copyright/marketplace/CopyrightFilters'
 import CopyrightListItem from '@components/copyright/marketplace/CopyrightListItem'
 import type { CopyrightEntry } from '@components/copyright/shared/CopyrightTypes'
+import Tour, { TourLink } from '@components/tour'
 import styles from '@style'
 
 const PAGE_SIZE = 20
+
+const MARKETPLACE_TOUR = [
+  {
+    target: 'cm-register',
+    text: 'Register your own work and set the terms people can use it under.',
+  },
+  {
+    target: 'cm-filters',
+    text: 'Show only registrations whose clauses allow (or deny) a use, such as reproducing, broadcasting or making derivative works.',
+  },
+  {
+    target: 'cm-entry',
+    text: 'Each registration shows its creators, its number and a summary of its clauses. Click it to see the full agreement and the works it covers.',
+  },
+]
 
 const INITIAL_FILTERS: FilterValues = {
   publicDisplay: 'all',
@@ -118,16 +134,23 @@ export default function CopyrightMarketplace() {
 
   return (
     <Page title="Copyright Registry">
+      <Tour name="copyright-marketplace" steps={MARKETPLACE_TOUR} />
       <div className={styles.container}>
         <div className={styles.header}>
-          <h1 className={styles.title}>Copyright Marketplace</h1>
+          <h1 className={styles.title}>
+            Copyright Marketplace{' '}
+            <TourLink
+              name="copyright-marketplace"
+              title="How the copyright marketplace works"
+            />
+          </h1>
           <p className={styles.description}>
             Browse copyright registrations on the Teia Copyright smart contract.
             Artists can register their works, define licensing clauses, and
             establish on-chain proof of authorship.
           </p>
           <div className={styles.headerActions}>
-            <Button to="/copyright" shadow_box>
+            <Button to="/copyright" shadow_box data-tour="cm-register">
               Register Your Work
             </Button>
             {address && myCount !== null && (
@@ -148,11 +171,12 @@ export default function CopyrightMarketplace() {
           </div>
         ) : (
           <div className={styles.results}>
-            {entries.map((entry) => (
+            {entries.map((entry, i) => (
               <CopyrightListItem
                 key={entry.id}
                 entry={entry}
                 aliases={aliases}
+                tourTarget={i === 0 ? 'cm-entry' : undefined}
               />
             ))}
             {hasMore && (
