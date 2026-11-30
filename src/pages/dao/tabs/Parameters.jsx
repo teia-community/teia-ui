@@ -71,7 +71,7 @@ export default function DaoParameters() {
     <>
       {userAddress && (
         <>
-          <section className={styles.section}>
+          <section className={styles.section} data-tour="dao-user">
             <h1 className={styles.section_title}>User Information</h1>
             <p>Your activities with the TEIA DAO is listed here.</p>
             <ul className={styles.parameters_list}>
@@ -106,7 +106,7 @@ export default function DaoParameters() {
         </>
       )}
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-info">
         <h1 className={styles.section_title}>DAO Information</h1>
         <p>
           Community-wide statistics and usage activities of the TEIA DAO. To
@@ -181,7 +181,12 @@ export default function DaoParameters() {
         <br />
         <TeiaTokenMetadata />
         <p>
-          <a href={QUIPUSWAP_TEIA_URL} target="_blank" rel="noreferrer">
+          <a
+            href={QUIPUSWAP_TEIA_URL}
+            target="_blank"
+            rel="noreferrer"
+            data-tour="dao-convert"
+          >
             Convert XTZ to TEIA on Quipuswap (Decentralized Exchange)
           </a>
         </p>
@@ -189,10 +194,12 @@ export default function DaoParameters() {
 
       <Line />
 
-      <TokenHolders limit={10} title="Top 10 Token Holders" />
+      <div data-tour="dao-holders">
+        <TokenHolders limit={10} title="Top 10 Token Holders" />
+      </div>
 
       <Line />
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-reps">
         <h1 className={styles.section_title}>Community Representatives</h1>
         <p>
           Community Representatives are for voting members who are interested in
@@ -232,7 +239,7 @@ export default function DaoParameters() {
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-params">
         <h1 className={styles.section_title}>
           Current DAO Governance Parameters
         </h1>
@@ -290,7 +297,7 @@ export default function DaoParameters() {
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-contracts">
         <h1 className={styles.section_title}>Smart Contracts</h1>
         <p>
           The current set of smart contracts that keep the DAO running on a
@@ -327,7 +334,7 @@ export default function DaoParameters() {
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-polls">
         <h1 className={styles.section_title}>Polls</h1>
         <p>
           TEIA's polling system is a community tool that any TEIA member can use
