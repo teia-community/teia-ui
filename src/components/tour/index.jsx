@@ -10,7 +10,8 @@ const PAD = 4 // spotlight outline sits this far outside the target
  * step highlights the element marked `data-tour="<target>"`. A step with
  * `next: false` waits for the user to act (e.g. click a link that keeps
  * `?tour=<name>`). `align: 'right'` lines the popover's right edge up with
- * the target's; `above: true` places it above the target instead of below.
+ * the target's, `align: 'center'` centres it on the target; `above: true`
+ * places it above the target instead of below.
  */
 export default function Tour({ name, steps }) {
   const [params, setParams] = useSearchParams()
@@ -92,8 +93,18 @@ export default function Tour({ name, steps }) {
   const viewport = document.documentElement.clientHeight
   // Kept on screen, so it may sit left of the target: shift the arrow to
   // still point at it (12px is its resting offset, see .pop::before).
-  const left = Math.max(16, Math.min(rect.left - PAD, window.innerWidth - 296))
-  const arrow = Math.min(rect.left - PAD - left + 12, 256)
+  const center = step.align === 'center'
+  // 140 / 6: half the popover's / arrow's width.
+  const left = Math.max(
+    16,
+    Math.min(
+      center ? rect.left + rect.width / 2 - 140 : rect.left - PAD,
+      window.innerWidth - 296
+    )
+  )
+  const arrow = center
+    ? Math.max(12, Math.min(rect.left + rect.width / 2 - left - 6, 256))
+    : Math.min(rect.left - PAD - left + 12, 256)
 
   return (
     <>
