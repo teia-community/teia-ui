@@ -16,7 +16,11 @@ import {
   useUnreadChannels,
   useUnreadItems,
 } from '@context/chatReadStore'
-import { useMyInbox, useChannelLatestActivity } from '@data/messaging/channels'
+import {
+  useMyInbox,
+  useChannelLatestActivity,
+  useMyLatestPosts,
+} from '@data/messaging/channels'
 import { msgIpfsToUrl } from '@data/messaging/ipfs'
 import { useMyPollNotificationActivity } from '@data/messaging/poll-comments'
 import { useMyTokenNotificationActivity } from '@data/messaging/token-comments'
@@ -35,6 +39,9 @@ const NOTIFICATION_FILTERS = [
   { key: 'token', label: 'Artwork' },
 ]
 
+/** Rows shown at once; "Show more" adds this many. */
+const PAGE_SIZE = 50
+
 const KIND_META = {
   dm: { label: 'DM', color: 'channel', sub: 'Direct message' },
   channel: { label: 'Channel', color: 'channel', sub: 'New message' },
@@ -43,8 +50,23 @@ const KIND_META = {
 }
 
 /** One notification, whatever it came from. */
-function NotificationRow({ item }) {
+function NotificationRow({ item, users }) {
   const meta = KIND_META[item.kind]
+  // DM names and pictures are looked up only for the rows on screen.
+  const peerUser = item.peer ? users?.[item.peer] : undefined
+  const title = item.peer
+    ? peerUser?.alias || walletPreview(item.peer)
+    : item.title
+  const thumb = item.peer ? (
+    <Identicon
+      address={item.peer}
+      logo={peerUser?.logo}
+      className={styles.thumb}
+    />
+  ) : (
+    item.thumb
+  )
+  const time = item.timestamp ?? item.sentAt
 
   return (
     <Link
@@ -55,14 +77,14 @@ function NotificationRow({ item }) {
         {item.unread && <span className={styles.unreadDot} />}
       </span>
       <ActivityBadge color={meta.color} label={meta.label} />
-      {item.thumb}
+      {thumb}
       <div className={styles.rowBody}>
-        <span className={styles.rowTitle}>{item.title}</span>
-        <span className={styles.rowSub}>{meta.sub}</span>
+        <span className={styles.rowTitle}>{title}</span>
+        <span className={styles.rowSub}>
+          {item.sentAt && !item.timestamp ? 'You sent a message' : meta.sub}
+        </span>
       </div>
-      <span className={styles.rowTime}>
-        {item.timestamp ? getTimeAgo(item.timestamp) : ''}
-      </span>
+      <span className={styles.rowTime}>{time ? getTimeAgo(time) : ''}</span>
     </Link>
   )
 }
@@ -82,6 +104,7 @@ export default function NotificationsCenter() {
   const [showCreateChannel, setShowCreateChannel] = useState(false)
   const [showCreateDm, setShowCreateDm] = useState(false)
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [shown, setShown] = useState(PAGE_SIZE)
   const kind = useActivityFilter()
 
   // --- Channels / DMs ---
@@ -102,6 +125,8 @@ export default function NotificationsCenter() {
     )
   }, [channelActivity, inboxIds])
   const { unread: unreadChannels } = useUnreadChannels(notifAddress, latestIds)
+  // When you last wrote in each: a DM with no reply yet shows when you sent it.
+  const { data: myPosts } = useMyLatestPosts(inboxIds.length > 0, notifAddress)
 
   // --- Poll comments ---
   const { data: pollActivity } = useMyPollNotificationActivity(notifAddress)
@@ -122,19 +147,6 @@ export default function NotificationsCenter() {
     'token-comments',
     tokenMap
   )
-
-  // Resolve DM peer aliases for every DM in the inbox (log shows read too).
-  const peerAddresses = useMemo(() => {
-    const set = new Set()
-    for (const ch of inbox ?? []) {
-      if (ch.metadata.kind === 'dm') {
-        const peer = (ch.metadata.participants ?? []).find((a) => a !== address)
-        if (peer) set.add(peer)
-      }
-    }
-    return [...set]
-  }, [inbox, address])
-  const [users] = useUsers(peerAddresses)
 
   const tokenIds = useMemo(
     () =>
@@ -159,18 +171,13 @@ export default function NotificationsCenter() {
         kind: isDm ? 'dm' : 'channel',
         to: `/inbox/channels/${ch.id}`,
         timestamp: activity?.timestamp ?? null,
+        sentAt: myPosts?.[ch.id]?.timestamp ?? null,
         unread: Boolean(unreadChannels[ch.id]),
+        peer,
         title: isDm
-          ? users?.[peer]?.alias ||
-            (peer ? walletPreview(peer) : ch.metadata.name || 'DM')
+          ? ch.metadata.name || 'DM'
           : ch.metadata.name || `Channel #${ch.id}`,
-        thumb: isDm ? (
-          <Identicon
-            address={peer}
-            logo={users?.[peer]?.logo}
-            className={styles.thumb}
-          />
-        ) : ch.metadata?.image ? (
+        thumb: isDm ? null : ch.metadata?.image ? (
           <img
             src={msgIpfsToUrl(ch.metadata.image)}
             alt=""
@@ -219,18 +226,18 @@ export default function NotificationsCenter() {
       })
     }
 
-    // Anything without a timestamp yet sorts last rather than jumping to the
-    // top, so a slow source cannot push fresh rows down the page.
-    return rows.sort((a, b) => {
-      if (!a.timestamp) return 1
-      if (!b.timestamp) return -1
-      return new Date(b.timestamp) - new Date(a.timestamp)
-    })
+    // Newest activity from others first. Conversations where only you have
+    // written follow, newest send first, so a reply always lands above them;
+    // anything without a time yet sorts last, so a slow source cannot push
+    // fresh rows down the page.
+    const rank = (r) => (r.timestamp ? 0 : r.sentAt ? 1 : 2)
+    const time = (r) => new Date(r.timestamp ?? r.sentAt ?? 0)
+    return rows.sort((a, b) => rank(a) - rank(b) || time(b) - time(a))
   }, [
     inbox,
     channelActivity,
+    myPosts,
     unreadChannels,
-    users,
     address,
     pollActivity,
     unreadPolls,
@@ -250,6 +257,12 @@ export default function NotificationsCenter() {
       items.filter((i) => kind.matches(i.kind) && (!unreadOnly || i.unread)),
     [items, kind, unreadOnly]
   )
+  const page = useMemo(() => visible.slice(0, shown), [visible, shown])
+  const pagePeers = useMemo(
+    () => [...new Set(page.map((i) => i.peer).filter(Boolean))],
+    [page]
+  )
+  const [users] = useUsers(pagePeers)
 
   // Mark every notification as read
   const markRead = useChatReadStore((st) => st.markRead)
@@ -364,10 +377,21 @@ export default function NotificationsCenter() {
             )}
 
             <div className={styles.list}>
-              {visible.map((item) => (
-                <NotificationRow key={item.key} item={item} />
+              {page.map((item) => (
+                <NotificationRow key={item.key} item={item} users={users} />
               ))}
             </div>
+
+            {visible.length > page.length && (
+              <div className={styles.more}>
+                <Button
+                  shadow_box
+                  onClick={() => setShown((n) => n + PAGE_SIZE)}
+                >
+                  Show more ({visible.length - page.length})
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>
