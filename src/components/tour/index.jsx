@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CloseIcon } from '@icons'
 import styles from './index.module.scss'
@@ -169,6 +169,29 @@ export default function Tour({ name, steps }) {
       </div>
     </>
   )
+}
+
+/**
+ * For rendered markdown, which can't carry `data-tour` itself: tags each
+ * heading in `ref` whose text starts with a key of `targets` (e.g. `'2. '`)
+ * as that tour target. Returns the first heading, to put a TourLink in.
+ */
+export function useHeadingTargets(ref, targets) {
+  const [title, setTitle] = useState(null)
+
+  // Layout effect: tag targets before the Tour's own effect looks for them.
+  useLayoutEffect(() => {
+    const headings = ref.current.querySelectorAll('h1, h2, h3, h4')
+    headings.forEach((h) => {
+      const text = h.textContent.trim()
+      const key = Object.keys(targets).find((k) => text.startsWith(k))
+      if (key) h.dataset.tour = targets[key]
+    })
+    setTitle(headings[0] ?? null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return title
 }
 
 /**
