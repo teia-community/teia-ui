@@ -8,9 +8,32 @@ import Identicon from '@atoms/identicons'
 import { walletPreview } from '@utils/string'
 import { useBakerRegistry, useAllDelegates, useUsers } from '@data/swr'
 import { TZKT_AVATARS_URL } from '@constants'
+import Tour, { TourLink } from '@components/tour'
 import styles from './Bakers.module.scss'
 
 const PAGE_SIZE = 25
+
+const BAKERS_TOUR = [
+  {
+    target: 'bakers-controls',
+    text: 'Bakers run the Tezos network. Delegate your tez to one to earn rewards, and your tez never leaves your wallet. Search by name or address, or show only bakers taking new delegators.',
+  },
+  {
+    target: 'bakers-columns',
+    text: 'Click a column to sort by baking power, fee, estimated yearly return, free space or number of delegators. Some columns are hidden on small screens.',
+  },
+  {
+    target: 'bakers-row',
+    text: 'Click a baker to see more about them.',
+  },
+  {
+    target: 'bakers-pager',
+    text: 'Page through the rest of the bakers.',
+    // Bottom of the page: no room below it.
+    above: true,
+    align: 'center',
+  },
+]
 
 const tzktAvatar = (address) => `${TZKT_AVATARS_URL}/${address}`
 
@@ -138,17 +161,19 @@ export default function BakersPage() {
 
   return (
     <Page>
+      <Tour name="bakers" steps={BAKERS_TOUR} />
       <Container>
         <div className={styles.page}>
           <h1 className={styles.heading}>
-            Bakers{derived ? ` (${derived.length})` : ''}
+            Bakers{derived ? ` (${derived.length})` : ''}{' '}
+            <TourLink name="bakers" title="How choosing a baker works" />
           </h1>
           <p className={styles.subheading}>
             Registered bakers with fee &amp; estimated yield from Baking Bad.
             Click a column to sort.
           </p>
 
-          <div className={styles.controls}>
+          <div className={styles.controls} data-tour="bakers-controls">
             <Input
               name="baker-search"
               value={search}
@@ -176,7 +201,7 @@ export default function BakersPage() {
             <p className={styles.empty}>No bakers match your filters.</p>
           ) : (
             <div className={styles.table}>
-              <div className={styles.headRow}>
+              <div className={styles.headRow} data-tour="bakers-columns">
                 <span className={styles.thName}>Baker</span>
                 {COLUMNS.map((col) => (
                   <button
@@ -197,13 +222,14 @@ export default function BakersPage() {
                 ))}
               </div>
 
-              {visible.map((r) => {
+              {visible.map((r, i) => {
                 const profile = profiles[r.address]
                 return (
                   <Link
                     to={`/baker/${r.address}`}
                     key={r.address}
                     className={styles.row}
+                    data-tour={i === 0 ? 'bakers-row' : undefined}
                   >
                     <span className={styles.baker}>
                       <Identicon
@@ -230,7 +256,7 @@ export default function BakersPage() {
           )}
 
           {(page > 0 || hasMore) && (
-            <div className={styles.pager}>
+            <div className={styles.pager} data-tour="bakers-pager">
               <Button
                 small
                 disabled={page === 0}

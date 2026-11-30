@@ -126,7 +126,7 @@ export default function DaoParameters() {
 
   return (
     <>
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-info">
         <Rows>
           <Row label="TEIA holders">{number(daoMemberCount)}</Row>
           <Row label="Treasury">
@@ -153,7 +153,7 @@ export default function DaoParameters() {
       {userAddress && (
         <>
           <Line />
-          <section className={styles.section}>
+          <section className={styles.section} data-tour="dao-user">
             <h1 className={styles.section_title}>You</h1>
             <Rows>
               <Row label="Address">
@@ -174,7 +174,7 @@ export default function DaoParameters() {
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-params">
         <h1 className={styles.section_title}>Governance</h1>
         <p className={styles.dao_intro}>
           Changed only by a DAO vote. Proposals are under{' '}
@@ -259,7 +259,12 @@ export default function DaoParameters() {
             <TezosAddressLink address={daoStorage.token} shorten />
           </Row>
           <Row label="Buy or sell">
-            <a href={QUIPUSWAP_TEIA_URL} target="_blank" rel="noreferrer">
+            <a
+              href={QUIPUSWAP_TEIA_URL}
+              target="_blank"
+              rel="noreferrer"
+              data-tour="dao-convert"
+            >
               Quipuswap
             </a>
           </Row>
@@ -271,11 +276,13 @@ export default function DaoParameters() {
 
       <Line />
 
-      <TokenHolders limit={10} title="Top 10 token holders" />
+      <div data-tour="dao-holders">
+        <TokenHolders limit={10} title="Top 10 token holders" />
+      </div>
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="dao-contracts">
         <h1 className={styles.section_title}>Contracts</h1>
         <Rows>
           <Row label="Governance">
@@ -305,7 +312,7 @@ export default function DaoParameters() {
       <Line />
 
       <section className={styles.aside}>
-        <div>
+        <div data-tour="dao-reps">
           <h2 className={styles.aside_title}>Community representatives</h2>
           <p className={styles.aside_text}>
             A holder can entrust their vote to a representative instead of
@@ -327,7 +334,7 @@ export default function DaoParameters() {
           </ul>
         </div>
 
-        <div>
+        <div data-tour="dao-polls">
           <h2 className={styles.aside_title}>Polls</h2>
           <p className={styles.aside_text}>
             Feature requests, feedback and community sentiment, outside the DAO
