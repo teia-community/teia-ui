@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { Page } from '@atoms/layout'
 import Tour, { TourLink } from '@components/tour'
 import styles from '@style'
+import { DEFAULT_DESCRIPTION } from '@utils/page-meta.mjs'
 import aboutStyles from './index.module.scss'
 import { ReactComponent as AboutMD } from '../../lang/en/about.md'
 
@@ -57,7 +58,7 @@ export function About() {
   }, [])
 
   return (
-    <Page title="about">
+    <Page title="about" description={DEFAULT_DESCRIPTION}>
       <Tour name="about" steps={ABOUT_TOUR} />
       <h1 className={aboutStyles.headline}>
         About <TourLink name="about" title="How this page works" />

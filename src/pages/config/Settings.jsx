@@ -10,6 +10,7 @@ import { Line } from '@atoms/line'
 import { useEffect, useState } from 'react'
 import { BANNER_URL } from '@constants'
 import JSON5 from 'json5'
+import FeedNotifications from '@components/settings/FeedNotifications'
 import Tour, { TourLink } from '@components/tour'
 
 const SETTINGS_TOUR = [
@@ -229,6 +230,8 @@ export const Settings = () => {
               label={'Show unread message indicators'}
             />
           </div>
+          <Line />
+          <FeedNotifications />
           <Line />
           <div className={styles.tour_group} data-tour="settings-baker">
             <p>

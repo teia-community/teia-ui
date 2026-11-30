@@ -16,6 +16,7 @@ import {
 } from '@data/messaging/channels'
 import { useMyPollNotifications } from '@data/messaging/poll-comments'
 import { useMyTokenNotifications } from '@data/messaging/token-comments'
+import { useFeedNotifications } from '@data/feed-notifications'
 import { useGateRoles } from '@data/roles'
 import Tour, { Hint } from '@components/tour'
 
@@ -93,7 +94,8 @@ export const MainMenu = () => {
 
   const { data: inbox } = useMyInbox(address)
   const inboxIds = useMemo(() => (inbox ?? []).map((c) => c.id), [inbox])
-  const { data: latestIds } = useChannelLatestMessageIds(inboxIds)
+  // Scoped to the viewer so your own message does not light your own badge.
+  const { data: latestIds } = useChannelLatestMessageIds(inboxIds, address)
   const { total: channelUnread } = useUnreadChannels(notifAddress, latestIds)
 
   const { data: pollMap } = useMyPollNotifications(notifAddress)
@@ -109,9 +111,15 @@ export const MainMenu = () => {
     tokenMap
   )
 
-  // Unread is surfaced in one place only: the aggregate badge on the
-  // Notifications menu item (and the /notifications page). The
-  // per-section dots were removed to keep the menu clean.
+  // Activity feeds are addressed to nobody, so watching one needs no wallet.
+  // Its dot rides on Activity rather than Notifications, which only appears
+  // once signed in and would hide the dot from exactly those viewers.
+  const { total: feedUnread } = useFeedNotifications(address)
+  const showActivityBadge = feedUnread > 0
+
+  // Everything addressed to the viewer aggregates into this one badge on the
+  // Notifications menu item (and the /notifications page). The per-section
+  // dots were removed to keep the menu clean.
   const showNotificationsBadge = channelUnread + pollUnread + tokenUnread > 0
 
   const currentName = proxyName || userInfo?.name
@@ -177,7 +185,7 @@ export const MainMenu = () => {
       items: [
         { label: 'Search', route: 'search' },
         { label: 'Artist Directory', route: 'artist-directory' },
-        { label: 'Activity', route: 'activity' },
+        { label: 'Activity', route: 'activity', badge: showActivityBadge },
         { label: 'Events', route: 'events' },
         { label: 'Text', route: 'text' },
         { label: 'Curations', route: 'curations' },

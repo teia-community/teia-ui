@@ -80,7 +80,10 @@ export default function ChannelList() {
     })
 
   return (
-    <Page title="Public Channels">
+    <Page
+      title="Public Channels"
+      description="Public channels on Teia: open, on-chain chatrooms run by the community on the Tezos blockchain."
+    >
       <Tour name="channels" steps={CHANNELS_TOUR} />
       <div className={styles.container}>
         <div className={styles.header}>

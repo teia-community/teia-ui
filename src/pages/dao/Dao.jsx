@@ -20,7 +20,7 @@ const TABS = [
     to: '',
   },
   {
-    title: 'Proposals',
+    title: 'DAO Proposals',
     to: 'proposals',
   },
   {
@@ -35,6 +35,10 @@ const TABS = [
   {
     title: 'Fees',
     to: 'fees',
+  },
+  {
+    title: 'Multisig Proposals',
+    to: 'multisig',
   },
 ]
 
@@ -91,7 +95,10 @@ export default function DAO() {
   const [userTokenBalance] = useDaoTokenBalance(userAddress)
 
   return (
-    <Page title="Teia DAO">
+    <Page
+      title="Teia DAO"
+      description="The Teia DAO: governance parameters, proposals, statistics and fees for the community that runs teia.art, read from its contracts on Tezos."
+    >
       <Tour name="dao" steps={DAO_TOUR} />
       <div className={styles.container}>
         <h1 className={styles.headline}>
