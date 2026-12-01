@@ -94,6 +94,45 @@
   }
 }
 
+.boxes {
+  display: flex;
+  gap: 1.5em;
+  margin: 0 0 1em;
+  border-bottom: 1px solid var(--gray-10);
+}
+
+.box {
+  appearance: none;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.4em 0;
+  color: inherit;
+  font: inherit;
+  opacity: 0.6;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.boxActive {
+  opacity: 1;
+  font-weight: bold;
+  border-bottom-color: currentColor;
+}
+
+.boxCount {
+  font-size: $font-small;
+  font-weight: normal;
+  opacity: 0.6;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
