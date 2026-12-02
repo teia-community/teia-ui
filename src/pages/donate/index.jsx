@@ -6,12 +6,55 @@ import DonateButton from '@atoms/button/DonateButton'
 import FountainDonateButton from '@atoms/button/FountainDonateButton'
 import styles from '@style'
 import { Link } from 'react-router-dom'
+import Tour, { TourLink } from '@components/tour'
+
+const DONATE_TOUR = [
+  {
+    target: 'donate-about',
+    text: 'Donations pay to keep Teia running. Anything left over goes to events, marketing, new features and bounties, and the core team votes on every spend.',
+  },
+  {
+    target: 'donate-treasury',
+    text: 'Donate tez to the DAO treasury from your wallet.',
+  },
+  {
+    target: 'donate-top',
+    text: 'The top donors to the treasury, biggest first.',
+  },
+  {
+    target: 'donate-fountain',
+    text: 'The Teia Fountain gives new artists a little tez so they can mint and list their first works.',
+  },
+  {
+    target: 'donate-apply',
+    text: 'Need tez to get started? Fill out the form, then tell the #fountain channel on Discord.',
+  },
+  {
+    target: 'donate-sponsor',
+    text: 'Want to help new artists? Send tez (never NFTs) to the fountain multisig.',
+  },
+  {
+    target: 'donate-fountain-button',
+    text: 'Or donate to the fountain right here.',
+  },
+  {
+    target: 'donate-fountain-donors',
+    text: 'The biggest fountain donors.',
+    // Bottom of the page: no room below it.
+    above: true,
+    align: 'center',
+  },
+]
 
 export function Donate() {
   return (
     <Page title="Donate">
-      <section className={styles.section}>
-        <h1 className={styles.section_title}>Support the TEIA Community!</h1>
+      <Tour name="donate" steps={DONATE_TOUR} />
+      <section className={styles.section} data-tour="donate-about">
+        <h1 className={styles.section_title}>
+          Support the TEIA Community!{' '}
+          <TourLink name="donate" title="How donating works" />
+        </h1>
         <p>
           Starting in 2025, TEIA has started to accept direct donations from the
           public in order to help pay for operating and maintenance costs to
@@ -38,11 +81,15 @@ export function Donate() {
 
       <Line />
 
-      <DonateButton />
+      <div data-tour="donate-treasury">
+        <DonateButton />
+      </div>
 
       <Line />
 
-      <TopDonors limit={100} />
+      <div data-tour="donate-top">
+        <TopDonors limit={100} />
+      </div>
 
       <Line />
 
@@ -66,7 +113,7 @@ export function Donate() {
 
       <Line />
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="donate-fountain">
         <h2 className={styles.section_title}>Teia Fountain</h2>
         <p>
           The Teia Fountain is a community funded place for new artists to apply
@@ -87,7 +134,7 @@ export function Donate() {
         </p>
       </section>
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="donate-apply">
         <h2 className={styles.section_title}>⛲ Applying as an Artist</h2>
         <p>
           Are you an artist who needs tez but can't get it? You can request a
@@ -113,7 +160,7 @@ export function Donate() {
         </p>
       </section>
 
-      <section className={styles.section}>
+      <section className={styles.section} data-tour="donate-sponsor">
         <h2 className={styles.section_title}>⛲ Volunteering as a Sponsor</h2>
         <p>
           If you would like to support new artists by subsidizing their minting
@@ -159,11 +206,15 @@ export function Donate() {
 
       <Line />
 
-      <FountainDonateButton />
+      <div data-tour="donate-fountain-button">
+        <FountainDonateButton />
+      </div>
 
       <Line />
 
-      <FountainDonors limit={10} />
+      <div data-tour="donate-fountain-donors">
+        <FountainDonors limit={10} />
+      </div>
     </Page>
   )
 }

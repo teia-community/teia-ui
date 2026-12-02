@@ -12,11 +12,27 @@ import {
 import { msgIpfsToUrl } from '@data/messaging/ipfs'
 import AccessBadge from './AccessBadge'
 import CreateChannelModal from './CreateChannelModal'
+import Tour, { TourLink } from '@components/tour'
 import styles from './index.module.scss'
 
-function ChannelCard({ ch, lastActivity }) {
+const CHANNELS_TOUR = [
+  {
+    target: 'channels-create',
+    text: 'Start your own public channel. Anyone can read it and join the conversation.',
+  },
+  {
+    target: 'channels-card',
+    text: 'Channels with the latest messages come first. Each shows its name, description, creator and when it was last active. Click one to open it.',
+  },
+]
+
+function ChannelCard({ ch, lastActivity, tourTarget }) {
   return (
-    <Link to={`/inbox/channels/${ch.id}`} className={styles.channelCard}>
+    <Link
+      to={`/inbox/channels/${ch.id}`}
+      className={styles.channelCard}
+      data-tour={tourTarget}
+    >
       {ch.metadata?.image ? (
         <img
           src={msgIpfsToUrl(ch.metadata.image)}
@@ -68,10 +84,18 @@ export default function ChannelList() {
       title="Public Channels"
       description="Public channels on Teia: open, on-chain chatrooms run by the community on the Tezos blockchain."
     >
+      <Tour name="channels" steps={CHANNELS_TOUR} />
       <div className={styles.container}>
         <div className={styles.header}>
-          <h2 className={styles.headline}>Public Channels</h2>
-          <Button shadow_box onClick={() => setShowCreateModal(true)}>
+          <h2 className={styles.headline}>
+            Public Channels{' '}
+            <TourLink name="channels" title="How public channels work" />
+          </h2>
+          <Button
+            shadow_box
+            onClick={() => setShowCreateModal(true)}
+            data-tour="channels-create"
+          >
             Create Public Channel
           </Button>
         </div>
@@ -79,10 +103,11 @@ export default function ChannelList() {
         {isLoading && <Loading />}
 
         <div className={styles.list}>
-          {openChannels?.map((ch) => (
+          {openChannels?.map((ch, i) => (
             <ChannelCard
               key={ch.id}
               ch={ch}
+              tourTarget={i === 0 ? 'channels-card' : undefined}
               lastActivity={latestActivity?.[ch.id]?.timestamp}
             />
           ))}
