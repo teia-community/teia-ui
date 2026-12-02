@@ -10,6 +10,8 @@ import {
 } from 'react-router-dom'
 import type { FeedType } from '@constants'
 import { useLocalSettings } from '@context/localSettingsStore'
+import { useModalStore } from '@context/modalStore'
+import { Hint } from '@components/tour'
 import * as FEEDS from './feeds'
 import SubjktsSearchResults from './subjkts-search-results'
 
@@ -41,6 +43,17 @@ export const feedComponentMap: FeedComponentMap = {
   Friends: FEEDS.FriendsFeed,
 }
 
+/** Points at the menu on every visit; hidden while the menu is open or once closed. */
+function ExploreHint() {
+  const [closed, setClosed] = useState(false)
+  const menuOpen = useModalStore((st) => !st.collapsed)
+
+  if (closed || menuOpen) return null
+  return (
+    <Hint target="menu" title="Explore More" onClose={() => setClosed(true)} />
+  )
+}
+
 export function Home({ isSearch = false }) {
   const outlet = useOutlet()
   const [searchParams] = useSearchParams()
@@ -52,6 +65,7 @@ export function Home({ isSearch = false }) {
   return (
     <Page feed={!isSearch} title="Home">
       <>
+        {!isSearch && !outlet && <ExploreHint />}
         {isSearch && (
           <Input
             type="text"

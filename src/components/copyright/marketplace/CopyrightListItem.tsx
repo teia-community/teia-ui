@@ -9,6 +9,8 @@ import sharedStyles from '../shared/index.module.scss'
 interface CopyrightListItemProps {
   entry: CopyrightEntry
   aliases: Map<string, string>
+  /** `data-tour` target (see components/tour) */
+  tourTarget?: string
 }
 
 const CLAUSE_DISPLAY: Array<{ key: string; label: string }> = [
@@ -22,7 +24,7 @@ const CLAUSE_DISPLAY: Array<{ key: string; label: string }> = [
   { key: 'releasePublicDomain', label: 'Public Domain' },
 ]
 
-export default function CopyrightListItem({ entry, aliases }: CopyrightListItemProps) {
+export default function CopyrightListItem({ entry, aliases, tourTarget }: CopyrightListItemProps) {
   const [expanded, setExpanded] = useState(false)
   const [showFullText, setShowFullText] = useState(false)
   const { value } = entry
@@ -34,7 +36,7 @@ export default function CopyrightListItem({ entry, aliases }: CopyrightListItemP
   const moreCount = creators.length > 2 ? creators.length - 2 : 0
 
   return (
-    <div className={styles.listItem}>
+    <div className={styles.listItem} data-tour={tourTarget}>
       <button
         className={styles.listItemHeader}
         onClick={() => setExpanded(!expanded)}
