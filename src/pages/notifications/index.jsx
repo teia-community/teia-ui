@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { bytesToString } from '@taquito/utils'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'
@@ -17,7 +17,11 @@ import {
   useUnreadChannels,
   useUnreadItems,
 } from '@context/chatReadStore'
-import { useMyInbox, useChannelLatestActivity } from '@data/messaging/channels'
+import {
+  useMyInbox,
+  useChannelLatestActivity,
+  useMyLatestPosts,
+} from '@data/messaging/channels'
 import { msgIpfsToUrl } from '@data/messaging/ipfs'
 import { useMyPollNotificationActivity } from '@data/messaging/poll-comments'
 import { useMyTokenNotificationActivity } from '@data/messaging/token-comments'
@@ -42,6 +46,10 @@ const NOTIFICATIONS_TOUR = [
     text: 'Read and unread is remembered in this browser only, and messages are public on the Tezos blockchain. Open for details.',
   },
   {
+    target: 'notif-boxes',
+    text: 'Inbox holds what others wrote to you. Sent holds every conversation you wrote in.',
+  },
+  {
     target: 'notif-filters',
     text: 'Show only DMs, channels, poll comments or artwork comments. Pick none to see everything.',
   },
@@ -59,6 +67,23 @@ const NOTIFICATION_FILTERS = [
   { key: 'token', label: 'Artwork' },
 ]
 
+/** Polls and artwork comments only ever arrive, so Sent filters messages. */
+const SENT_FILTERS = NOTIFICATION_FILTERS.filter(
+  (f) => f.key === 'dm' || f.key === 'channel'
+)
+
+/**
+ * Like a mail client: Inbox holds what others wrote, newest first, so a reply
+ * comes in on top; Sent holds every conversation you wrote in, by your last send.
+ */
+const BOXES = [
+  { key: 'inbox', label: 'Inbox' },
+  { key: 'sent', label: 'Sent' },
+]
+
+/** Rows shown at once; "Show more" adds this many. */
+const PAGE_SIZE = 50
+
 const KIND_META = {
   dm: { label: 'DM', color: 'channel', sub: 'Direct message' },
   channel: { label: 'Channel', color: 'channel', sub: 'New message' },
@@ -67,26 +92,47 @@ const KIND_META = {
 }
 
 /** One notification, whatever it came from. */
-function NotificationRow({ item }) {
+function NotificationRow({ item, users, box }) {
   const meta = KIND_META[item.kind]
+  const sentView = box === 'sent'
+  // DM names and pictures are looked up only for the rows on screen.
+  const peerUser = item.peer ? users?.[item.peer] : undefined
+  const title = item.peer
+    ? peerUser?.alias || walletPreview(item.peer)
+    : item.title
+  const thumb = item.peer ? (
+    <Identicon
+      address={item.peer}
+      logo={peerUser?.logo}
+      className={styles.thumb}
+    />
+  ) : (
+    item.thumb
+  )
+  // Sent shows when you wrote; Inbox when someone else last did.
+  const time = sentView ? item.sentAt : item.timestamp
+  const sub = sentView
+    ? item.timestamp && new Date(item.timestamp) > new Date(item.sentAt)
+      ? 'You sent a message · replied since'
+      : 'You sent a message'
+    : meta.sub
+  const unread = !sentView && item.unread
 
   return (
     <Link
       to={item.to}
-      className={`${styles.row} ${item.unread ? styles.unread : styles.read}`}
+      className={`${styles.row} ${unread ? styles.unread : styles.read}`}
     >
       <span className={styles.dotCell}>
-        {item.unread && <span className={styles.unreadDot} />}
+        {unread && <span className={styles.unreadDot} />}
       </span>
       <ActivityBadge color={meta.color} label={meta.label} />
-      {item.thumb}
+      {thumb}
       <div className={styles.rowBody}>
-        <span className={styles.rowTitle}>{item.title}</span>
-        <span className={styles.rowSub}>{meta.sub}</span>
+        <span className={styles.rowTitle}>{title}</span>
+        <span className={styles.rowSub}>{sub}</span>
       </div>
-      <span className={styles.rowTime}>
-        {item.timestamp ? getTimeAgo(item.timestamp) : ''}
-      </span>
+      <span className={styles.rowTime}>{time ? getTimeAgo(time) : ''}</span>
     </Link>
   )
 }
@@ -106,7 +152,26 @@ export default function NotificationsCenter() {
   const [showCreateChannel, setShowCreateChannel] = useState(false)
   const [showCreateDm, setShowCreateDm] = useState(false)
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [shown, setShown] = useState(PAGE_SIZE)
   const kind = useActivityFilter()
+  // The open box lives in the URL (?box=sent) so Sent can be linked and
+  // survives a reload; anything else is the Inbox.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const box = searchParams.get('box') === 'sent' ? 'sent' : 'inbox'
+  const openBox = useCallback(
+    (next) => {
+      setShown(PAGE_SIZE)
+      setSearchParams(
+        (params) => {
+          if (next === 'sent') params.set('box', 'sent')
+          else params.delete('box')
+          return params
+        },
+        { replace: true }
+      )
+    },
+    [setSearchParams]
+  )
 
   // --- Channels / DMs ---
   const { data: inbox, isLoading: loadingInbox } = useMyInbox(notifAddress)
@@ -126,6 +191,8 @@ export default function NotificationsCenter() {
     )
   }, [channelActivity, inboxIds])
   const { unread: unreadChannels } = useUnreadChannels(notifAddress, latestIds)
+  // When you last wrote in each: a DM with no reply yet shows when you sent it.
+  const { data: myPosts } = useMyLatestPosts(inboxIds.length > 0, notifAddress)
 
   // --- Poll comments ---
   const { data: pollActivity } = useMyPollNotificationActivity(notifAddress)
@@ -146,19 +213,6 @@ export default function NotificationsCenter() {
     'token-comments',
     tokenMap
   )
-
-  // Resolve DM peer aliases for every DM in the inbox (log shows read too).
-  const peerAddresses = useMemo(() => {
-    const set = new Set()
-    for (const ch of inbox ?? []) {
-      if (ch.metadata.kind === 'dm') {
-        const peer = (ch.metadata.participants ?? []).find((a) => a !== address)
-        if (peer) set.add(peer)
-      }
-    }
-    return [...set]
-  }, [inbox, address])
-  const [users] = useUsers(peerAddresses)
 
   const tokenIds = useMemo(
     () =>
@@ -183,18 +237,13 @@ export default function NotificationsCenter() {
         kind: isDm ? 'dm' : 'channel',
         to: `/inbox/channels/${ch.id}`,
         timestamp: activity?.timestamp ?? null,
+        sentAt: myPosts?.[ch.id]?.timestamp ?? null,
         unread: Boolean(unreadChannels[ch.id]),
+        peer,
         title: isDm
-          ? users?.[peer]?.alias ||
-            (peer ? walletPreview(peer) : ch.metadata.name || 'DM')
+          ? ch.metadata.name || 'DM'
           : ch.metadata.name || `Channel #${ch.id}`,
-        thumb: isDm ? (
-          <Identicon
-            address={peer}
-            logo={users?.[peer]?.logo}
-            className={styles.thumb}
-          />
-        ) : ch.metadata?.image ? (
+        thumb: isDm ? null : ch.metadata?.image ? (
           <img
             src={msgIpfsToUrl(ch.metadata.image)}
             alt=""
@@ -243,18 +292,12 @@ export default function NotificationsCenter() {
       })
     }
 
-    // Anything without a timestamp yet sorts last rather than jumping to the
-    // top, so a slow source cannot push fresh rows down the page.
-    return rows.sort((a, b) => {
-      if (!a.timestamp) return 1
-      if (!b.timestamp) return -1
-      return new Date(b.timestamp) - new Date(a.timestamp)
-    })
+    return rows
   }, [
     inbox,
     channelActivity,
+    myPosts,
     unreadChannels,
-    users,
     address,
     pollActivity,
     unreadPolls,
@@ -264,16 +307,60 @@ export default function NotificationsCenter() {
     tokens,
   ])
 
-  const unreadCount = useMemo(
-    () => items.filter((i) => i.unread).length,
+  // Inbox: anything someone else wrote, newest first, so a new reply goes to
+  // the top. Conversations where only you have written live in Sent, and once
+  // the message events are in, a conversation nobody has written in yet is
+  // left out. Until then such rows sort last, so a slow source cannot push
+  // fresh rows down the page.
+  const activityLoaded = Boolean(channelActivity && myPosts)
+  const inboxItems = useMemo(() => {
+    const time = (r) => (r.timestamp ? new Date(r.timestamp).getTime() : 0)
+    const conversation = (r) => r.kind === 'dm' || r.kind === 'channel'
+    return items
+      .filter(
+        (r) =>
+          r.timestamp || (!r.sentAt && !(activityLoaded && conversation(r)))
+      )
+      .sort((a, b) => time(b) - time(a))
+  }, [items, activityLoaded])
+
+  // Sent: every conversation you wrote in, by your last send, newest first.
+  const sentItems = useMemo(
+    () =>
+      items
+        .filter((r) => r.sentAt)
+        .sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt)),
     [items]
   )
 
+  const unreadCount = useMemo(
+    () => inboxItems.filter((i) => i.unread).length,
+    [inboxItems]
+  )
+
+  const boxItems = box === 'sent' ? sentItems : inboxItems
+  const boxFilters = box === 'sent' ? SENT_FILTERS : NOTIFICATION_FILTERS
+  // A Polls or Artwork chip picked in the Inbox has no chip in Sent, so it
+  // cannot narrow Sent to nothing: only the chips this box shows count.
+  const activeKinds = useMemo(
+    () => kind.active.filter((k) => boxFilters.some((f) => f.key === k)),
+    [kind.active, boxFilters]
+  )
   const visible = useMemo(
     () =>
-      items.filter((i) => kind.matches(i.kind) && (!unreadOnly || i.unread)),
-    [items, kind, unreadOnly]
+      boxItems.filter(
+        (i) =>
+          (activeKinds.length === 0 || activeKinds.includes(i.kind)) &&
+          (box === 'sent' || !unreadOnly || i.unread)
+      ),
+    [boxItems, box, activeKinds, unreadOnly]
   )
+  const page = useMemo(() => visible.slice(0, shown), [visible, shown])
+  const pagePeers = useMemo(
+    () => [...new Set(page.map((i) => i.peer).filter(Boolean))],
+    [page]
+  )
+  const [users] = useUsers(pagePeers)
 
   // Mark every notification as read
   const markRead = useChatReadStore((st) => st.markRead)
@@ -373,42 +460,92 @@ export default function NotificationsCenter() {
 
         {messageNotifications && (
           <>
+            <div
+              className={styles.boxes}
+              role="tablist"
+              data-tour="notif-boxes"
+            >
+              {BOXES.map((b) => {
+                const count =
+                  b.key === 'sent' ? sentItems.length : inboxItems.length
+                return (
+                  <button
+                    key={b.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={box === b.key}
+                    className={`${styles.box} ${
+                      box === b.key ? styles.boxActive : ''
+                    }`}
+                    onClick={() => openBox(b.key)}
+                  >
+                    {b.label}
+                    {count > 0 && (
+                      <span className={styles.boxCount}>{count}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
             <div className={styles.controls}>
               <ActivityFilters
-                active={kind.active}
+                active={activeKinds}
                 onToggle={kind.toggle}
-                filters={NOTIFICATION_FILTERS}
+                filters={boxFilters}
                 tourTarget="notif-filters"
               />
-              <button
-                type="button"
-                className={`${styles.unreadToggle} ${
-                  unreadOnly ? styles.unreadToggleActive : ''
-                }`}
-                onClick={() => setUnreadOnly((on) => !on)}
-                data-tour="notif-unread"
-              >
-                Unread only
-              </button>
+              {box === 'inbox' && (
+                <button
+                  type="button"
+                  className={`${styles.unreadToggle} ${
+                    unreadOnly ? styles.unreadToggleActive : ''
+                  }`}
+                  onClick={() => setUnreadOnly((on) => !on)}
+                  data-tour="notif-unread"
+                >
+                  Unread only
+                </button>
+              )}
             </div>
 
             {loadingInbox && items.length === 0 && <Loading />}
 
-            {items.length === 0 && !loadingInbox && (
-              <div className={styles.empty}>You have no notifications yet.</div>
+            {boxItems.length === 0 && !loadingInbox && (
+              <div className={styles.empty}>
+                {box === 'sent'
+                  ? 'You have not sent any messages yet.'
+                  : 'You have no notifications yet.'}
+              </div>
             )}
 
-            {items.length > 0 && visible.length === 0 && (
+            {boxItems.length > 0 && visible.length === 0 && (
               <div className={styles.empty}>
                 Nothing here with those filters.
               </div>
             )}
 
             <div className={styles.list} data-tour="notif-list">
-              {visible.map((item) => (
-                <NotificationRow key={item.key} item={item} />
+              {page.map((item) => (
+                <NotificationRow
+                  key={item.key}
+                  item={item}
+                  users={users}
+                  box={box}
+                />
               ))}
             </div>
+
+            {visible.length > page.length && (
+              <div className={styles.more}>
+                <Button
+                  shadow_box
+                  onClick={() => setShown((n) => n + PAGE_SIZE)}
+                >
+                  Show more ({visible.length - page.length})
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>

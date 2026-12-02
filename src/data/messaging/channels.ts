@@ -47,11 +47,73 @@ function decodeBytes(hex: string | null | undefined): string {
   }
 }
 
-async function resolveMetadata(
+// IPFS documents never change, so a channel's metadata is fetched once per
+// session, and at most a few at a time: an inbox can hold thousands of DMs.
+const METADATA_CONCURRENCY = 6
+const metadataCache = new Map<string, Promise<ChannelMetadata>>()
+let metadataActive = 0
+const metadataQueue: (() => void)[] = []
+
+async function withMetadataSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (metadataActive >= METADATA_CONCURRENCY) {
+    await new Promise<void>((resolve) => metadataQueue.push(resolve))
+  }
+  metadataActive++
+  try {
+    return await task()
+  } finally {
+    metadataActive--
+    metadataQueue.shift()?.()
+  }
+}
+
+function resolveMetadata(
   metadataHex: string | null | undefined,
   channelId: string
 ): Promise<ChannelMetadata> {
   const uri = decodeBytes(metadataHex)
+  const key = `${uri}|${channelId}`
+  let cached = metadataCache.get(key)
+  if (!cached) {
+    cached = withMetadataSlot(() => fetchMetadata(uri, channelId))
+    metadataCache.set(key, cached)
+  }
+  return cached
+}
+
+/**
+ * A DM, recognised from chain data alone: closed, metadata never updated, and
+ * exactly one admin other than its creator (how startDm creates one). Its
+ * metadata is the two participants, so the IPFS document is not needed for
+ * inbox lists; the channel page still reads it.
+ */
+function dmParticipants(
+  creator: string,
+  admins: Set<string> | undefined,
+  accessMode: ChannelAccessMode,
+  metadataUpdated: boolean
+): [string, string] | null {
+  if (accessMode !== 'closed' || metadataUpdated || !admins) return null
+  if (admins.size !== 1) return null
+  const [peer] = [...admins]
+  return peer && peer !== creator ? [creator, peer] : null
+}
+
+function dmMetadata(participants: [string, string]): ChannelMetadata {
+  return {
+    type: 'teia-channel',
+    version: 1,
+    kind: 'dm',
+    name: `DM with ${participants[1].slice(0, 8)}…`,
+    description: '',
+    participants,
+  }
+}
+
+async function fetchMetadata(
+  uri: string,
+  channelId: string
+): Promise<ChannelMetadata> {
   if (uri.startsWith('ipfs://')) {
     try {
       const fetched = await fetchMsgIpfsJson<Partial<ChannelMetadata>>(uri)
@@ -66,6 +128,8 @@ async function resolveMetadata(
       }
     } catch (e) {
       console.warn(`Failed to fetch metadata for channel #${channelId}:`, e)
+      // Not cached, so a later list retries it.
+      metadataCache.delete(`${uri}|${channelId}`)
     }
   }
   return {
@@ -119,6 +183,25 @@ function accessModeFromMichelson(
   return (Object.keys(variant)[0] as ChannelAccessMode) ?? 'unrestricted'
 }
 
+function adminsByChannelFrom(
+  created: TzktEvent<ChannelCreatedEvent>[],
+  adminsUpdated: TzktEvent<ChannelAdminsUpdatedEvent>[]
+): Record<string, Set<string>> {
+  const adminsByChannel: Record<string, Set<string>> = {}
+  for (const e of created) {
+    const cid = e.payload.channel_id
+    if (!adminsByChannel[cid]) adminsByChannel[cid] = new Set()
+    for (const a of e.payload.admins ?? []) adminsByChannel[cid].add(a)
+  }
+  for (const e of adminsUpdated) {
+    const cid = e.payload.channel_id
+    if (!adminsByChannel[cid]) adminsByChannel[cid] = new Set()
+    for (const a of e.payload.to_add ?? []) adminsByChannel[cid].add(a)
+    for (const a of e.payload.to_remove ?? []) adminsByChannel[cid].delete(a)
+  }
+  return adminsByChannel
+}
+
 // ---------------------------------------------------------------------------
 // Public channel list (drops DMs and hidden channels)
 // ---------------------------------------------------------------------------
@@ -127,12 +210,21 @@ export function useChannelList() {
   return useSWR(
     `msg:channel-list:${CONTRACT}`,
     async () => {
-      const [created, configured, updated, hidden] = await Promise.all([
-        fetchAllEvents<ChannelCreatedEvent>(CONTRACT, 'channel_created'),
-        fetchAllEvents<ChannelConfiguredEvent>(CONTRACT, 'channel_configured'),
-        fetchAllEvents<ChannelUpdatedEvent>(CONTRACT, 'channel_updated'),
-        fetchAllEvents<ChannelHiddenEvent>(CONTRACT, 'channel_hidden_set'),
-      ])
+      const [created, configured, updated, hidden, adminsUpdated] =
+        await Promise.all([
+          fetchAllEvents<ChannelCreatedEvent>(CONTRACT, 'channel_created'),
+          fetchAllEvents<ChannelConfiguredEvent>(
+            CONTRACT,
+            'channel_configured'
+          ),
+          fetchAllEvents<ChannelUpdatedEvent>(CONTRACT, 'channel_updated'),
+          fetchAllEvents<ChannelHiddenEvent>(CONTRACT, 'channel_hidden_set'),
+          fetchAllEvents<ChannelAdminsUpdatedEvent>(
+            CONTRACT,
+            'channel_admins_updated'
+          ),
+        ])
+      const adminsByChannel = adminsByChannelFrom(created, adminsUpdated)
 
       const hiddenIds = new Set<string>()
       for (const e of hidden) {
@@ -150,7 +242,20 @@ export function useChannelList() {
         latestMetadataUri[e.payload.channel_id] = e.payload.metadata_uri
       }
 
-      const visible = created.filter((e) => !hiddenIds.has(e.payload.channel_id))
+      // DMs are dropped before any IPFS read: there can be thousands of them.
+      const visible = created.filter((e) => {
+        const p = e.payload
+        if (hiddenIds.has(p.channel_id)) return false
+        const accessMode = accessModeFromMichelson(
+          latestConfig[p.channel_id]?.access_mode ?? p.access_mode
+        )
+        return !dmParticipants(
+          p.creator,
+          adminsByChannel[p.channel_id],
+          accessMode,
+          p.channel_id in latestMetadataUri
+        )
+      })
 
       const items = await Promise.all(
         visible.reverse().map(async (event) => {
@@ -202,7 +307,10 @@ export function useMyInbox(viewerAddress: string | undefined) {
             'channel_admins_updated'
           ),
           fetchAllEvents<ChannelHiddenEvent>(CONTRACT, 'channel_hidden_set'),
-          fetchAllEvents<ChannelConfiguredEvent>(CONTRACT, 'channel_configured'),
+          fetchAllEvents<ChannelConfiguredEvent>(
+            CONTRACT,
+            'channel_configured'
+          ),
           fetchAllEvents<ChannelUpdatedEvent>(CONTRACT, 'channel_updated'),
         ])
 
@@ -212,18 +320,7 @@ export function useMyInbox(viewerAddress: string | undefined) {
         else hiddenIds.delete(e.payload.channel_id)
       }
 
-      const adminsByChannel: Record<string, Set<string>> = {}
-      for (const e of created) {
-        const cid = e.payload.channel_id
-        if (!adminsByChannel[cid]) adminsByChannel[cid] = new Set()
-        for (const a of e.payload.admins ?? []) adminsByChannel[cid].add(a)
-      }
-      for (const e of adminsUpdated) {
-        const cid = e.payload.channel_id
-        if (!adminsByChannel[cid]) adminsByChannel[cid] = new Set()
-        for (const a of e.payload.to_add ?? []) adminsByChannel[cid].add(a)
-        for (const a of e.payload.to_remove ?? []) adminsByChannel[cid].delete(a)
-      }
+      const adminsByChannel = adminsByChannelFrom(created, adminsUpdated)
 
       const latestConfig: Record<string, ChannelConfiguredEvent> = {}
       for (const e of configured) {
@@ -250,7 +347,17 @@ export function useMyInbox(viewerAddress: string | undefined) {
             config?.access_mode ?? p.access_mode
           )
           const metadataUri = latestMetadataUri[p.channel_id] ?? p.metadata_uri
-          const metadata = await resolveMetadata(metadataUri, p.channel_id)
+          // DMs come from chain data; only real channels read IPFS (cached,
+          // a few at a time).
+          const dm = dmParticipants(
+            p.creator,
+            adminsByChannel[p.channel_id],
+            accessMode,
+            p.channel_id in latestMetadataUri
+          )
+          const metadata = dm
+            ? dmMetadata(dm)
+            : await resolveMetadata(metadataUri, p.channel_id)
           return {
             id: p.channel_id,
             creator: p.creator,
@@ -269,7 +376,9 @@ export function useMyInbox(viewerAddress: string | undefined) {
   )
 }
 
-export type InboxItem = NonNullable<ReturnType<typeof useMyInbox>['data']>[number]
+export type InboxItem = NonNullable<
+  ReturnType<typeof useMyInbox>['data']
+>[number]
 
 /**
  * Find an existing DM in the inbox with a given peer, or null. Shared by the
@@ -316,7 +425,10 @@ export function useChannel(channelId: string | undefined) {
         try {
           merkleUsers = await fetchMsgIpfsJson<string[]>(merkleUriDecoded)
         } catch (e) {
-          console.warn(`Failed to fetch merkle list for channel #${channelId}:`, e)
+          console.warn(
+            `Failed to fetch merkle list for channel #${channelId}:`,
+            e
+          )
         }
       }
 
@@ -366,13 +478,15 @@ export function useChannelMessages(channelId: string | undefined) {
       deletedIdsRef.current = new Set()
 
       const deleted = await fetchAllEvents<MessageDeletedEvent>(
-        CONTRACT, 'message_deleted',
+        CONTRACT,
+        'message_deleted',
         { 'payload.channel_id': channelId! }
       )
       deletedIdsRef.current = new Set(deleted.map((e) => e.payload.message_id))
 
       const posted = await fetchEventsPage<MessagePostedEvent>(
-        CONTRACT, 'message_posted',
+        CONTRACT,
+        'message_posted',
         { 'payload.channel_id': channelId! },
         { limit: MESSAGE_PAGE_SIZE, offset: 0, sort: 'desc' }
       )
@@ -409,7 +523,8 @@ export function useChannelMessages(channelId: string | undefined) {
 
     try {
       const posted = await fetchEventsPage<MessagePostedEvent>(
-        CONTRACT, 'message_posted',
+        CONTRACT,
+        'message_posted',
         { 'payload.channel_id': channelId },
         { limit: MESSAGE_PAGE_SIZE, offset: offsetRef.current, sort: 'desc' }
       )
@@ -435,10 +550,9 @@ export function useChannelMessages(channelId: string | undefined) {
       )
       const olderSorted = older.reverse()
 
-      swrResult.mutate(
-        (current) => [...olderSorted, ...(current ?? [])],
-        { revalidate: false }
-      )
+      swrResult.mutate((current) => [...olderSorted, ...(current ?? [])], {
+        revalidate: false,
+      })
     } finally {
       isLoadingMoreRef.current = false
     }
@@ -468,7 +582,9 @@ export function useMessageHistory(
       : null,
     async () => {
       const url = new URL(
-        `${import.meta.env.VITE_TZKT_API}/v1/contracts/${CONTRACT}/bigmaps/message_history/keys`
+        `${
+          import.meta.env.VITE_TZKT_API
+        }/v1/contracts/${CONTRACT}/bigmaps/message_history/keys`
       )
       url.searchParams.set('active', 'true')
       url.searchParams.set('key.nat_0', String(messageId))
@@ -533,37 +649,65 @@ export function useMessageHistory(
  * unread to the person who posted. Channel lists pass no viewer, because there
  * "last activity" means the last message from anyone.
  */
+type LatestByChannel = Record<string, { messageId: number; timestamp: string }>
+
+/** Every message_posted event, read once and shared by the hooks below. */
+function usePostedEvents(enabled: boolean) {
+  return useSWR(
+    enabled ? `msg:posted-events:${CONTRACT}` : null,
+    () => fetchAllEvents<MessagePostedEvent>(CONTRACT, 'message_posted'),
+    { revalidateOnFocus: false, dedupingInterval: 15_000 }
+  )
+}
+
+function latestPerChannel(
+  events: TzktEvent<MessagePostedEvent>[],
+  keep: (sender: string) => boolean
+): LatestByChannel {
+  const latest: LatestByChannel = {}
+  for (const e of events) {
+    if (!keep(e.payload.sender)) continue
+    const cid = e.payload.channel_id
+    const mid = parseInt(e.payload.message_id, 10)
+    if (!latest[cid] || mid > latest[cid].messageId) {
+      latest[cid] = {
+        messageId: mid,
+        timestamp: e.payload.timestamp ?? e.timestamp,
+      }
+    }
+  }
+  return latest
+}
+
+/** Each channel's latest message, leaving out the viewer's own when given. */
 export function useChannelLatestActivity(
   enabled = true,
   viewerAddress?: string
 ) {
-  return useSWR<Record<string, { messageId: number; timestamp: string }>>(
-    enabled
-      ? `msg:channel-latest:${CONTRACT}:${viewerAddress ?? 'all'}`
-      : null,
-    async () => {
-      const events = await fetchAllEvents<MessagePostedEvent>(
-        CONTRACT,
-        'message_posted'
-      )
-
-      const latest: Record<string, { messageId: number; timestamp: string }> =
-        {}
-      for (const e of events) {
-        if (viewerAddress && e.payload.sender === viewerAddress) continue
-        const cid = e.payload.channel_id
-        const mid = parseInt(e.payload.message_id, 10)
-        if (!latest[cid] || mid > latest[cid].messageId) {
-          latest[cid] = {
-            messageId: mid,
-            timestamp: e.payload.timestamp ?? e.timestamp,
-          }
-        }
-      }
-      return latest
-    },
-    { revalidateOnFocus: false, dedupingInterval: 15_000 }
+  const swr = usePostedEvents(enabled)
+  const data = useMemo(
+    () =>
+      swr.data &&
+      latestPerChannel(
+        swr.data,
+        (sender) => !viewerAddress || sender !== viewerAddress
+      ),
+    [swr.data, viewerAddress]
   )
+  return { ...swr, data }
+}
+
+/** Each channel's latest message from the viewer: when they last wrote there. */
+export function useMyLatestPosts(enabled: boolean, viewerAddress?: string) {
+  const swr = usePostedEvents(enabled && Boolean(viewerAddress))
+  const data = useMemo(
+    () =>
+      swr.data && viewerAddress
+        ? latestPerChannel(swr.data, (sender) => sender === viewerAddress)
+        : undefined,
+    [swr.data, viewerAddress]
+  )
+  return { ...swr, data }
 }
 
 export function useChannelLatestMessageIds(
@@ -631,7 +775,9 @@ export function useIsBannedFromChannel(
     async () => {
       if (!channelId || !address) return false
       const url = new URL(
-        `${import.meta.env.VITE_TZKT_API}/v1/contracts/${CONTRACT}/bigmaps/channel_banned/keys`
+        `${
+          import.meta.env.VITE_TZKT_API
+        }/v1/contracts/${CONTRACT}/bigmaps/channel_banned/keys`
       )
       url.searchParams.set('active', 'true')
       url.searchParams.set('key.nat', channelId)
