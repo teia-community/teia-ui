@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import svgrPlugin from 'vite-plugin-svgr'
 import path from 'path'
-import eslintPlugin from 'vite-plugin-eslint'
+import eslintPlugin from 'vite-plugin-eslint2'
 import { copySync } from 'fs-extra'
 import mdPlugin from 'vite-plugin-markdown'
 import child_process from 'child_process'
@@ -76,7 +76,7 @@ export default defineConfig(({ mode }) => {
   let prod_plugs = []
 
   if (prod) {
-    prod_plugs.push(eslintPlugin())
+    prod_plugs.push(eslintPlugin({ build: true, dev: false }))
   }
 
   return {

@@ -66,3 +66,6 @@ src/icons/svgs/rotating_logos/serg_alec_horomox_01.svg
 src/icons/svgs/rotating_logos/slinkous_01.svg
 src/icons/svgs/rotating_logos/somfay_01.svg
 src/icons/svgs/rotating_logos/somfay_02.svg
+
+# ESLint cache (vite-plugin-eslint2)
+.eslintcache
