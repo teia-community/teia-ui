@@ -116,6 +116,11 @@ export default defineConfig(({ mode }) => {
       // available" (Safari 16.4+), which ships syntax such as class static
       // blocks that blank the whole app on older Safari / iOS 15.
       target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+      // Same browsers, but from Chrome 88: Chrome 87 lacks :is(), and the
+      // CSS minifier then adds :-webkit-any() fallbacks for every selector
+      // list it merges into :is(), which carry higher specificity and flip
+      // which rule wins (e.g. the tab tour "?" grew from 13 to 16px).
+      cssTarget: ['edge88', 'firefox78', 'chrome88', 'safari14'],
       sourcemap: !prod,
       rollupOptions: {
         output: {
