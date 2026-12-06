@@ -1,12 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import viteTsconfigPaths from 'vite-tsconfig-paths'
 import svgrPlugin from 'vite-plugin-svgr'
 import path from 'path'
 import eslintPlugin from 'vite-plugin-eslint'
-import { splitVendorChunkPlugin } from 'vite'
 import { copySync } from 'fs-extra'
-import rollupNodePolyFill from 'rollup-plugin-polyfill-node'
 import mdPlugin from 'vite-plugin-markdown'
 import child_process from 'child_process'
 import { ViteEjsPlugin } from 'vite-plugin-ejs'
@@ -89,10 +86,11 @@ export default defineConfig(({ mode }) => {
     plugins: [
       ...prod_plugs,
       react(),
-      splitVendorChunkPlugin(),
-      viteTsconfigPaths(),
       // import svg as ReactComponent
-      svgrPlugin(),
+      svgrPlugin({
+        include: '**/*.svg',
+        svgrOptions: { exportType: 'named', namedExport: 'ReactComponent' },
+      }),
       // import md as ReactComponent
       mdPlugin({ mode: 'react' }),
       // our custom plugin
@@ -116,7 +114,6 @@ export default defineConfig(({ mode }) => {
       outDir: 'build',
       sourcemap: !prod,
       rollupOptions: {
-        plugins: [rollupNodePolyFill()],
         output: {
           // Emit .mjs assets (the pdf.js worker, imported via ?url) as .js
           assetFileNames: (assetInfo) =>
@@ -124,25 +121,22 @@ export default defineConfig(({ mode }) => {
               ? 'assets/[name]-[hash].js'
               : 'assets/[name]-[hash][extname]',
           // manualChunks: processChunks,
-          manualChunks: {
-            contracts: [
-              '@taquito/beacon-wallet',
-              '@taquito/michelson-encoder',
-              '@stablelib/ed25519',
-              '@stablelib/nacl',
-              '@stablelib/x25519-session',
-              '@taquito/taquito',
-            ],
-            pdf: ['react-pdf', 'pdfjs-dist'],
-            ui: [
-              'classnames',
-              'prop-types',
-              'react',
-              'react-router-dom',
-              'react-dom',
-              'framer-motion',
-
-              'zustand',
+          // Rolldown (Vite 8) dropped the object form of manualChunks;
+          // these groups produce the same three chunks.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'contracts',
+                test: /[\\/]node_modules[\\/](@taquito[\\/](beacon-wallet|michelson-encoder|taquito)|@stablelib[\\/](ed25519|nacl|x25519-session))[\\/]/,
+              },
+              {
+                name: 'pdf',
+                test: /[\\/]node_modules[\\/](react-pdf|pdfjs-dist)[\\/]/,
+              },
+              {
+                name: 'ui',
+                test: /[\\/]node_modules[\\/](classnames|prop-types|react|react-router-dom|react-dom|framer-motion|zustand)[\\/]/,
+              },
             ],
           },
         },
@@ -156,6 +150,7 @@ export default defineConfig(({ mode }) => {
       esbuildOptions: {},
     },
     resolve: {
+      tsconfigPaths: true,
       alias: [
         // react-pdf imports the modern pdf.js build, which relies on APIs
         // like Promise.withResolvers that older browsers lack. The legacy

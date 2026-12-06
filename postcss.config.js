@@ -3,7 +3,7 @@ const fixFlex = require('postcss-flexbugs-fixes')
 const cssnano = require('cssnano')
 module.exports = {
   plugins: [
-    cssnano({ preset: 'default' }),
+    cssnano(),
     fixFlex(),
     postcssPresetEnv({
       autoprefixer: {

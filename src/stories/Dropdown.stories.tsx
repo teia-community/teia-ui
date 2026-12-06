@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import DropdownButton from '@atoms/dropdown/DropdownButton'
 import { EventIcon } from '@icons/index'
 import { DropDown } from '@atoms/dropdown/index'
