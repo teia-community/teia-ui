@@ -5,7 +5,7 @@ import classNames from 'classnames'
 import styles from '../index.module.scss'
 import { CollaboratorType, PATH } from '@constants'
 import ParticipantList from './ParticipantList'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useUserStore } from '@context/userStore'
 
 export const CollabParticipantInfo = ({ collabData, expanded = false }) => {

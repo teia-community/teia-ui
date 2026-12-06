@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { CloseIcon } from '@icons'
 import styles from './index.module.scss'
 
@@ -127,9 +127,9 @@ export default function Tour({ name, steps }) {
                 bottom: viewport - rect.top + 12,
               }
             : // No room below a tall target: pin to the bottom of the screen.
-            viewport - rect.bottom < 180
-            ? { bottom: 16 }
-            : { top: rect.bottom + 12 }),
+              viewport - rect.bottom < 180
+              ? { bottom: 16 }
+              : { top: rect.bottom + 12 }),
           ...(step.align === 'right'
             ? {
                 right: Math.max(

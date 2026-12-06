@@ -11,7 +11,7 @@ import {
   MichelsonMap,
 } from '@taquito/taquito'
 import { stringToBytes } from '@taquito/utils'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -159,6 +159,17 @@ const resetWalletStorage = () => {
 
 resetWalletStorage()
 
+// A WalletConnect project ID only works on the origins registered for it, so
+// use it there only. Anywhere else (self-hosted instances, localhost) Beacon
+// falls back to its shared demo ID. See .env.
+const walletConnectProjectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
+const walletConnectOrigins = (import.meta.env.VITE_WALLETCONNECT_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+const useWalletConnectProjectId =
+  !!walletConnectProjectId &&
+  walletConnectOrigins.includes(window.location.origin)
+
 const wallet = new BeaconWallet({
   name: 'teia.art',
   appUrl: 'https://teia.art',
@@ -168,6 +179,9 @@ const wallet = new BeaconWallet({
     type: NetworkType.MAINNET,
     rpcUrl: getRpc(), // shared read with Tezos init — can't drift
   },
+  ...(useWalletConnectProjectId
+    ? { walletConnectOptions: { projectId: walletConnectProjectId } }
+    : {}),
 })
 
 Tezos.setWalletProvider(wallet)
@@ -244,7 +258,7 @@ const buildSocialsMessage = (profile: Record<string, unknown>): string => {
 // Store
 // ---------------------------------------------------------------------------
 
-export const useUserStore = create<UserState>()(
+export const useUserStore = createWithEqualityFn<UserState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

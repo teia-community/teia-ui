@@ -252,8 +252,8 @@ export const Header = () => {
                     ? 'unsync'
                     : 'sync'
                   : accountPreview
-                  ? `wallet account ending in ${accountPreview}`
-                  : 'sync wallet'
+                    ? `wallet account ending in ${accountPreview}`
+                    : 'sync wallet'
               }
             >
               {/* {isWide && syncLabel} */}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { Button } from '@atoms/button'
 import Tour, { TourLink } from '@components/tour'

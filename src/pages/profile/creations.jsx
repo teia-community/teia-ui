@@ -12,7 +12,7 @@ import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
 import Tour from '@components/tour'
 
 import { useOutletContext } from 'react-router'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { orderBy } from 'lodash'
 
 const TOUR = [

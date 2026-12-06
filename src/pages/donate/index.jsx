@@ -5,7 +5,7 @@ import { FountainDonors } from '@components/dao/FountainDonors'
 import DonateButton from '@atoms/button/DonateButton'
 import FountainDonateButton from '@atoms/button/FountainDonateButton'
 import styles from '@style'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Tour, { TourLink } from '@components/tour'
 
 const DONATE_TOUR = [

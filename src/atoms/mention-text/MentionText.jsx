@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Identicon } from '@atoms/identicons'
 import { walletPreview } from '@utils/string'
 import { parseMentions, extractMentionAddresses } from '@utils/mentions'

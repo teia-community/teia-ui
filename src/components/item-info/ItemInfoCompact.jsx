@@ -5,7 +5,7 @@ import styles from '@style'
 import Editions from './Editions'
 import { TezosIcon } from '@icons'
 import { PATH } from '@constants'
-import { useParams } from 'react-router'
+import { useMatch } from 'react-router'
 import { useLocalSettings } from '@context/localSettingsStore'
 
 const Price = ({ price }) => (
@@ -21,7 +21,8 @@ const Price = ({ price }) => (
 const ItemInfoCompact = ({ nft }) => {
   const [zen, viewMode] = useLocalSettings((st) => [st.zen, st.viewMode])
 
-  const param = useParams()
+  // the objkt page's index tab (was: params.id set and empty splat)
+  const onObjktIndex = useMatch(`${PATH.OBJKT}/:id`)
 
   const _price = !zen
     ? isNumber(nft.price)
@@ -31,7 +32,7 @@ const ItemInfoCompact = ({ nft }) => {
 
   return (
     <div className={`${styles.compact_container} ${styles.masonry}`}>
-      {(viewMode === 'single' || (param['id'] && param['*'] === '')) && (
+      {(viewMode === 'single' || onObjktIndex) && (
         <Button
           alt={`Go to OBJKT ${nft.token_id}`}
           to={`${PATH.OBJKT}/${nft.token_id}`}

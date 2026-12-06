@@ -84,8 +84,8 @@ export function useTextCommentActivity(sort: ActivitySort = 'newest') {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    (_ns: string, _sort: ActivitySort, pageIndex: number) =>
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    ([_ns, _sort, pageIndex]: [string, ActivitySort, number]) =>
       fetchTextCommentsPage(pageIndex * PAGE_SIZE, dir),
     { revalidateFirstPage: false, revalidateOnFocus: false }
   )

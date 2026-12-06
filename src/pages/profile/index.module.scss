@@ -109,7 +109,8 @@
     padding: 4px;
     background-color: var(--text-color);
     color: var(--background-color);
-    transition: background-color #{$theme-duration} ease-out,
+    transition:
+      background-color #{$theme-duration} ease-out,
       color #{$theme-duration} ease-out;
   }
 }
@@ -136,8 +137,10 @@
   height: 30%;
   min-height: 150px;
   background-color: var(--text-color);
-  transition: background-color #{$theme-duration} ease-out,
-    color #{$theme-duration} ease-out, opacity ease-out #{$theme-duration};
+  transition:
+    background-color #{$theme-duration} ease-out,
+    color #{$theme-duration} ease-out,
+    opacity ease-out #{$theme-duration};
   z-index: 200;
   opacity: 0;
 }
@@ -212,7 +215,9 @@ span[data-tooltip] {
     position: absolute;
     visibility: hidden;
     opacity: 1;
-    transition: transform 200ms ease, opacity 200ms;
+    transition:
+      transform 200ms ease,
+      opacity 200ms;
     z-index: 100;
   }
   &:before {

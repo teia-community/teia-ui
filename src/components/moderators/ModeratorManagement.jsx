@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useUserStore } from '@context/userStore'
 import { useMultisigUsers, useUserProfiles } from '@data/roles'
 import {
@@ -267,8 +267,8 @@ export default function ModeratorManagement({
                       {myVote === true
                         ? '✅ Yes'
                         : myVote === false
-                        ? '❌ No'
-                        : '—'}
+                          ? '❌ No'
+                          : '—'}
                     </dd>
                   </div>
                 </dl>

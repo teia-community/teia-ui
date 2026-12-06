@@ -4,7 +4,7 @@ import Select from '@atoms/select/Base'
 import styles from '@style'
 import { memo, useState, useRef } from 'react'
 import { Upload } from '@components/upload/index'
-import { AudioVisualizer } from 'react-audio-visualize'
+import { AudioVisualizer } from './AudioVisualizer'
 import {
   ALLOWED_FILETYPES_LABEL,
   ALLOWED_COVER_FILETYPES_LABEL,
@@ -71,7 +71,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
             label={field.label}
             defaultValue={
               name === 'tags'
-                ? watch('tags') ?? field.defaultValue
+                ? (watch('tags') ?? field.defaultValue)
                 : field.defaultValue
             }
             placeholder={field.placeholder}

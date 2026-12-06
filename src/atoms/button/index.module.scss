@@ -101,7 +101,8 @@
   background-color: var(--gray-5);
   border-right: 2px solid var(--gray-100);
   border-bottom: 2px solid var(--gray-100);
-  transition: border-color #{$theme-duration} ease-out,
+  transition:
+    border-color #{$theme-duration} ease-out,
     color #{$theme-duration} ease-out;
   min-width: 220px;
   text-justify: center;
@@ -142,7 +143,8 @@ $border: 2px;
   color: var(--text-color);
   background-color: var(--gray-15);
   border-right: $border solid var(--text-color);
-  transition: border-color #{$theme-duration} ease-out,
+  transition:
+    border-color #{$theme-duration} ease-out,
     color #{$theme-duration} ease-out;
 
   &:hover {

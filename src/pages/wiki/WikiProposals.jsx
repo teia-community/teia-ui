@@ -1,4 +1,4 @@
-import { useOutletContext } from 'react-router-dom'
+import { useOutletContext } from 'react-router'
 import WikiProposalList from './WikiProposalList'
 import styles from '@style'
 

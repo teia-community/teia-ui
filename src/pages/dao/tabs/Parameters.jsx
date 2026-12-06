@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import {
   DAO_GOVERNANCE_CONTRACT,
   DAO_TOKEN_CONTRACT,

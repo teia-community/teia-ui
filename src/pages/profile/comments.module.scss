@@ -33,7 +33,9 @@
   padding: 4px 10px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  transition: opacity 0.15s, border-color 0.15s;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s;
 
   &:hover {
     opacity: 1;

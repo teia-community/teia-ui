@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { Button } from '@atoms/button'
 import { walletPreview } from '@utils/string'

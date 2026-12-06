@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { Container } from '@atoms/layout'
 import { Loading } from '@atoms/loading'
 import { Input } from '@atoms/input'

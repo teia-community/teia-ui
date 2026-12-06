@@ -24,7 +24,9 @@
   border-radius: 4px;
   text-decoration: none;
   color: var(--text-color);
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 
   &:hover {
     border-color: var(--text-color);

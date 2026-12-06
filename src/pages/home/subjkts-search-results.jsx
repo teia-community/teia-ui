@@ -2,7 +2,7 @@ import useSWR from 'swr'
 import get from 'lodash/get'
 import uniqBy from 'lodash/uniqBy'
 import { fetchGraphQL } from '@data/api'
-import { useSearchParams, Link } from 'react-router-dom'
+import { useSearchParams, Link } from 'react-router'
 import laggy from '@utils/swr-laggy-middleware'
 import styles from '@style'
 import { Identicon } from '@atoms/identicons'
@@ -14,7 +14,7 @@ function SubjktsSearchResults() {
 
   const { data } = useSWR(
     ['subjkts-search', searchTerm],
-    async (ns, term) => {
+    async ([ns, term]) => {
       const result = await fetchGraphQL(
         gql`
           query getSubjkts($subjkt: String!) {

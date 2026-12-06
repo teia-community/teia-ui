@@ -4,7 +4,7 @@ import {
   PROXY_FACTORY_CONTRACT,
   SIGNING_CONTRACT,
 } from '@constants'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   createJSONStorage,
   persist,
@@ -23,7 +23,7 @@ interface CollabState {
   sign: (objktID: string) => void
 }
 
-export const useCollabStore = create<CollabState>()(
+export const useCollabStore = createWithEqualityFn<CollabState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

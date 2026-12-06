@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { bytesToString } from '@taquito/utils'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'
@@ -274,8 +274,8 @@ export default function NotificationsCenter() {
       const cover = token?.display_uri
         ? HashToURL(token.display_uri, 'CDN', { size: 'small' })
         : token?.thumbnail_uri
-        ? HashToURL(token.thumbnail_uri, 'CDN', { size: 'small' })
-        : null
+          ? HashToURL(token.thumbnail_uri, 'CDN', { size: 'small' })
+          : null
 
       rows.push({
         key: `token:${tokenKey}`,

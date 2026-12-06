@@ -1,12 +1,11 @@
 import { FeedItem } from '@components/feed-item/index'
 import { fetchObjktDetails } from '@data/api'
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 const meta: Meta<typeof FeedItem> = {
   title: 'Components/FeedItem',
   component: FeedItem,
 
-  tags: ['autodocs'],
 
   argTypes: {},
 }

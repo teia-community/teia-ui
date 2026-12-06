@@ -8,7 +8,7 @@ Teia UI is the React frontend application for the community-owned Tezos NFT mark
 
 ## 2. Dev Environment
 
-Use Node.js v18+. Environment variables are loaded from `.env`.
+Use Node.js v24 (Vite 8 and cssnano need Node ≥ 22.12; CI and Docker use 24). Environment variables are loaded from `.env`.
 
 | Action | Command | Notes |
 | :--- | :--- | :--- |

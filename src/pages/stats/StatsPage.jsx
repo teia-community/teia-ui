@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import classnames from 'classnames'
 import SalesSection from './SalesSection'
 import MintsSection from './MintsSection'

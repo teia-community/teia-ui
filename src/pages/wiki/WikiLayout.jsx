@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, useNavigate, useLocation } from 'react-router'
 import classnames from 'classnames'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'

@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { PATH } from '@constants'
 import { useCanModerate } from './useCanModerate'

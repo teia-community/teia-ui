@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { useUserComments } from '@data/messaging/token-comments'
 import { useUserProfiles } from '@data/roles'

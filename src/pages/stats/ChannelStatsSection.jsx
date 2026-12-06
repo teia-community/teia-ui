@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Loading } from '@atoms/loading'
 import StatCard from '@pages/admin/StatCard'
 import { useChannelStats } from '@data/messaging/stats'

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Loading } from '@atoms/loading'
 import { CHANNELS_V2_CONTRACT } from '@constants'

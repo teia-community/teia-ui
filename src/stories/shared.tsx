@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { IconCache } from '@utils/with-icon'
 import { useEffect } from 'react'
 import { useLocalSettings, type Theme } from '@context/localSettingsStore'
-import { DecoratorFunction } from '@storybook/types'
+import type { Decorator } from '@storybook/react-vite'
 
 interface ThemeProviderProps {
   theme: Theme
@@ -47,6 +47,6 @@ const MainDecorator = (Story, context) => (
  * these must be added to decorator array by end, for now
  * I'm simply using a theme one to add all teia's themes and a fake memory router
  */
-export const decorators: { [key: string]: DecoratorFunction } = {
+export const decorators: { [key: string]: Decorator } = {
   main: MainDecorator,
 }

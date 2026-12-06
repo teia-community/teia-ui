@@ -1,5 +1,5 @@
 import TagFeed from './tag-feed'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 
 export function SearchFeed() {
   const [searchParams] = useSearchParams()

@@ -137,8 +137,8 @@ export default function Calendar() {
                 {opening
                   ? 'Opening…'
                   : canModerate
-                  ? '+ New event'
-                  : 'Propose an event'}
+                    ? '+ New event'
+                    : 'Propose an event'}
               </Button>
             )}
           </div>

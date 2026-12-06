@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useOutletContext, Navigate, Link } from 'react-router-dom'
+import { useOutletContext, Navigate, Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { PATH } from '@constants'
 import { walletPreview } from '@utils/string'

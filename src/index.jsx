@@ -107,13 +107,15 @@ import { StatsPage } from '@pages/stats'
 import Sync from '@pages/sync'
 import { Terms } from '@pages/terms'
 import ReactDOM from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
+import isPropValid from '@emotion/is-prop-valid'
 import {
   createBrowserRouter,
   createRoutesFromElements,
   Navigate,
   Route,
   RouterProvider,
-} from 'react-router-dom'
+} from 'react-router'
 import App from './App'
 import * as serviceWorker from './serviceWorker'
 import './styles/index.scss'
@@ -158,6 +160,7 @@ const display_routes = (
     <Route exact path="comments" element={<ProfileComments />} />
     <Route exact path="copyrights" element={<CopyrightDisplay />} />
     <Route exact path="curations" element={<ProfileCurations />} />
+    <Route path="*" />
   </>
 )
 
@@ -170,7 +173,7 @@ const router = createBrowserRouter(
       <Route path="*" errorElement={<RootErrorBoundary />} element={<App />}>
         <Route path="/*" index element={<Home />} />
         <Route path="admincopyright" element={<AdminCopyrightPage />} />
-        <Route path="feed/*" element={<Home />}>
+        <Route path="feed" element={<Home />}>
           <Route path="sales" element={<RecentSalesFeed />} />
           <Route path="lists" element={<ListsFeed />} />
 
@@ -201,6 +204,7 @@ const router = createBrowserRouter(
 
           <Route path="gif" element={<GifFeed />} />
           <Route path="friends/:address" element={<FriendsFeed />} />
+          <Route path="*" />
         </Route>
         <Route path="search/*" element={<Home isSearch />} />
 
@@ -218,33 +222,37 @@ const router = createBrowserRouter(
         <Route exact path="corevalues" element={<CoreValues />} />
         <Route exact path="privacypolicy" element={<PrivacyPolicy />} />
         <Route path="sync" element={<Sync />} />
-        <Route exact path="mint/*" element={<Mint />}>
+        <Route exact path="mint" element={<Mint />}>
           <Route index element={<MintForm />} />
           <Route path="preview" element={<Preview />} />
+          <Route path="*" />
         </Route>
-        <Route exact path="copyright/*" element={<CopyrightPage />}>
+        <Route exact path="copyright" element={<CopyrightPage />}>
           <Route index element={<CopyrightForm />} />
           <Route path="preview" element={<CopyrightPreview />} />
           <Route path="create" element={<CopyrightCreate />} />
+          <Route path="*" />
         </Route>
         <Route path="copyrightmarketplace" element={<CopyrightMarketplace />} />
-        <Route path="collaborate/*" element={<Collaborate />}>
+        <Route path="collaborate" element={<Collaborate />}>
           <Route index element={<CollabContractsOverview />} />
           <Route path="create" element={<CreateCollaboration />} />
           <Route
             path="collections"
             element={<CreateCollaboration isCollection />}
           />
+          <Route path="*" />
         </Route>
         <Route path="calendar" element={<Calendar />} />
         <Route path="calendar/event/:id" element={<CalendarEvent />} />
-        <Route path="text/*" element={<Text />}>
+        <Route path="text" element={<Text />}>
           <Route index element={<Community />} />
           <Route path="bulletin" element={<OfficialPosts />} />
           <Route path="yourposts" element={<YourPosts />} />
           <Route path="newpost" element={<NewPost />} />
+          <Route path="*" />
         </Route>
-        <Route path="objkt/:id/*" element={<ObjktDisplay />}>
+        <Route path="objkt/:id" element={<ObjktDisplay />}>
           <Route index element={<Info />} />
           <Route path="listings" element={<Collectors />} />
           <Route path="history" element={<History />} />
@@ -254,13 +262,14 @@ const router = createBrowserRouter(
           <Route path="transfer" element={<Transfer />} />
           <Route path="copyright" element={<Copyright />} />
           <Route path="baker" element={<Baker />} />
+          <Route path="*" />
         </Route>
         <Route path="bakers" element={<BakersPage />} />
         <Route path="baker/:address" element={<BakerPage />} />
         <Route path="subjkt/*" element={<Subjkt />} />
         <Route path="settings/*" element={<Settings />} />
         <Route path="claim/*" element={<Claim />} />
-        <Route path="dao/*" element={<DAO />}>
+        <Route path="dao" element={<DAO />}>
           <Route index element={<DaoParameters />} />
           <Route path="proposals" element={<DaoProposals />} />
           <Route path="proposals/:view" element={<DaoProposals />} />
@@ -273,14 +282,14 @@ const router = createBrowserRouter(
           <Route path="*" element={<DaoParameters />} />
         </Route>
         <Route path="proposal/:id" element={<ProposalDisplay />} />
-        <Route path="polls/*" element={<TeiaPolls />}>
+        <Route path="polls" element={<TeiaPolls />}>
           <Route index element={<Polls />} />
           <Route path="create" element={<CreatePolls />} />
           <Route path="discourse" element={<Discourse />} />
           <Route path="*" element={<Polls />} />
         </Route>
         <Route path="poll/:id" element={<PollDisplay />} />
-        <Route path="wiki/*" element={<WikiLayout />}>
+        <Route path="wiki" element={<WikiLayout />}>
           <Route index element={<WikiHome />} />
           <Route path="create" element={<WikiCreate />} />
           <Route path="admin" element={<WikiAdmin />} />
@@ -288,6 +297,7 @@ const router = createBrowserRouter(
           <Route path=":id" element={<WikiPage />} />
           <Route path=":id/edit" element={<WikiEdit />} />
           <Route path=":id/history" element={<WikiHistory />} />
+          <Route path="*" />
         </Route>
         <Route path="curations" element={<CurationsHome />} />
         <Route path="curations/create" element={<CurationEditor />} />
@@ -326,11 +336,11 @@ const router = createBrowserRouter(
           <Route path="fountain" element={<FountainActivityFeed />} />
         </Route>
         <Route path="tags/:tag" element={<Tags />} />
-        <Route path="tz/:address/*" element={<Display />}>
+        <Route path="tz/:address" element={<Display />}>
           {display_routes}
         </Route>
 
-        <Route path=":name/*" element={<Display />}>
+        <Route path=":name" element={<Display />}>
           {display_routes}
         </Route>
       </Route>
@@ -342,7 +352,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   // <React.StrictMode>
 
   <IconCache.Provider value={{}}>
-    <RouterProvider router={router} />
+    {/* framer-motion 9 picked this up on its own to keep non-DOM props
+        (e.g. Button's router props on motion.button) off DOM elements;
+        current versions only use it when it is passed in. */}
+    <MotionConfig isValidProp={isPropValid}>
+      <RouterProvider router={router} />
+    </MotionConfig>
   </IconCache.Provider>
 
   // </React.StrictMode>,
