@@ -6,6 +6,7 @@
     "@ecadlabs/beacon-core": "^4.9.0-ecad",
     "@ecadlabs/beacon-dapp": "^4.9.0-ecad",
     "@ecadlabs/beacon-types": "^4.9.0-ecad",
+    "@emotion/is-prop-valid": "^1.4.0",
     "@magenta/music": "^1.23.1",
     "@taquito/beacon-wallet": "^25.1.1",
     "@taquito/michel-codec": "^25.2.0",

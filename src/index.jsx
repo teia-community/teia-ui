@@ -107,6 +107,8 @@ import { StatsPage } from '@pages/stats'
 import Sync from '@pages/sync'
 import { Terms } from '@pages/terms'
 import ReactDOM from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
+import isPropValid from '@emotion/is-prop-valid'
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -350,7 +352,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   // <React.StrictMode>
 
   <IconCache.Provider value={{}}>
-    <RouterProvider router={router} />
+    {/* framer-motion 9 picked this up on its own to keep non-DOM props
+        (e.g. Button's router props on motion.button) off DOM elements;
+        current versions only use it when it is passed in. */}
+    <MotionConfig isValidProp={isPropValid}>
+      <RouterProvider router={router} />
+    </MotionConfig>
   </IconCache.Provider>
 
   // </React.StrictMode>,
