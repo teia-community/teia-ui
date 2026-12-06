@@ -7,7 +7,7 @@ import {
   useNavigate,
   useOutlet,
   useSearchParams,
-} from 'react-router-dom'
+} from 'react-router'
 import type { FeedType } from '@constants'
 import { useLocalSettings } from '@context/localSettingsStore'
 import { useModalStore } from '@context/modalStore'

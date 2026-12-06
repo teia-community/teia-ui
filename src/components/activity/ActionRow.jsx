@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { getTimeAgo } from '@utils/time'
 import { UserLink } from '@components/user-link'
 import { ActivityBadge } from './ActivityBadge'

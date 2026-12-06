@@ -21,7 +21,7 @@
     "classnames": "^2.3.2",
     "compressorjs": "^1.1.1",
     "fflate": "^0.7.5",
-    "framer-motion": "^9.0.1",
+    "framer-motion": "^15.0.1",
     "graphql": "^16.15.0",
     "graphql-request": "^4.2.0",
     "html-midi-player": "^1.5.0",
@@ -30,16 +30,14 @@
     "markdown-to-jsx": "^7.7.17",
     "mime-types": "^2.1.35",
     "pdfjs-dist": "5.4.296",
-    "react": "^18.2.0",
-    "react-audio-visualize": "^1.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.43.1",
     "react-infinite-scroller": "^1.2.6",
-    "react-intersection-observer": "^9.4.2",
+    "react-intersection-observer": "^11.0.1",
     "react-lazy-load-image-component": "^1.5.6",
     "react-masonry-css": "^1.0.16",
-    "react-router": "^6.30.6",
-    "react-router-dom": "^6.30.6",
+    "react-router": "^8.5.3",
     "react-select": "^5.7.0",
     "react-use": "^17.6.1",
     "react-use-clipboard": "^1.0.9",
@@ -107,13 +105,14 @@
     "lint-staged": "^17.7.0",
     "lodash": "^4.18.1",
     "path-browserify": "^1.0.1",
+    "pdfjs-dist": "6.5.438",
     "postcss": "^8.5.34",
     "postcss-flexbugs-fixes": "^5.0.2",
     "postcss-preset-env": "^11.6.3",
     "prettier": "^3.10.2",
     "process": "^0.11.10",
     "prop-types": "^15.8.1",
-    "react-pdf": "^10.5.0",
+    "react-pdf": "^11.1.0",
     "rollup-plugin-node-polyfills": "^0.2.1",
     "sass": "^1.108.2",
     "source-map-explorer": "^2.5.3",
@@ -143,6 +142,16 @@
     },
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
+    },
+    "react-infinite-scroller": {
+      "react": "$react"
+    },
+    "react-use-clipboard": {
+      "react": "$react",
+      "react-dom": "$react-dom"
+    },
+    "swr": {
+      "react": "$react"
     }
   },
   "module": "commonjs",

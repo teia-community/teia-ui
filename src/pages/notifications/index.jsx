@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { bytesToString } from '@taquito/utils'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'

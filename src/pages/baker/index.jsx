@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router'
 import { Page, Container } from '@atoms/layout'
 import { Loading } from '@atoms/loading'
 import { useAccount } from '@data/swr'

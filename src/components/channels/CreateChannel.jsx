@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'
 import { createChannel, createDmChannel } from '@data/messaging/channel-actions'

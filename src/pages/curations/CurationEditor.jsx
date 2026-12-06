@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router'
 import { Page, Container } from '@atoms/layout'
 import { Button } from '@atoms/button'
 import { Input } from '@atoms/input'

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { Button } from '@atoms/button'
 import { useUserStore } from '@context/userStore'
 import { useClickOutside } from '@hooks/use-click-outside'

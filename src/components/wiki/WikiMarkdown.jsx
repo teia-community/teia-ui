@@ -1,5 +1,5 @@
 import { default as MarkdownToJSX } from 'markdown-to-jsx'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import styles from '@style'
 
 const AUDIO_EXTENSIONS = /\.(mp3|wav|ogg|flac|aac|m4a|opus|webm)(\?|$)/i

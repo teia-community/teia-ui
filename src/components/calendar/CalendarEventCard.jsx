@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Markdown } from '@components/markdown'
 import { downloadEventICS } from '@utils/calendarDownload'

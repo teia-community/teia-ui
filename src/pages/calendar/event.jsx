@@ -1,4 +1,4 @@
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router'
 import { Page } from '@atoms/layout'
 import { Loading } from '@atoms/loading'
 import { useCalendarEvent } from '@hooks/use-calendar'

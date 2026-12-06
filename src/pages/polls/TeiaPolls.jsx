@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router'
 import { POLLS_CONTRACT } from '@constants'
 import { Page } from '@atoms/layout'
 import { Tabs } from '@atoms/tab'

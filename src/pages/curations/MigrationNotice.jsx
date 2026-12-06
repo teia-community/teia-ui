@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { PATH } from '@constants'
 import { useV1Migration } from '@data/curations'
 import styles from '@style'

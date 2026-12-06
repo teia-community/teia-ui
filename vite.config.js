@@ -135,7 +135,7 @@ export default defineConfig(({ mode }) => {
               },
               {
                 name: 'ui',
-                test: /[\\/]node_modules[\\/](classnames|prop-types|react|react-router-dom|react-dom|framer-motion|zustand)[\\/]/,
+                test: /[\\/]node_modules[\\/](classnames|prop-types|react|react-router|react-dom|framer-motion|zustand)[\\/]/,
               },
             ],
           },

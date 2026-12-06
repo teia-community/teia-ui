@@ -1,4 +1,4 @@
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { Button } from '@atoms/button'
 import { getTimeAgo } from '@utils/time'

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Identicon } from '@atoms/identicons'
 import { PATH, WIKI_CONTRACT } from '@constants'

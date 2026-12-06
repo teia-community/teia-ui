@@ -4,7 +4,7 @@ import Select from '@atoms/select/Base'
 import styles from '@style'
 import { memo, useState, useRef } from 'react'
 import { Upload } from '@components/upload/index'
-import { AudioVisualizer } from 'react-audio-visualize'
+import { AudioVisualizer } from './AudioVisualizer'
 import {
   ALLOWED_FILETYPES_LABEL,
   ALLOWED_COVER_FILETYPES_LABEL,

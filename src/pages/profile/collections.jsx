@@ -6,7 +6,7 @@ import Tour from '@components/tour'
 import { BaseTokenFieldsFragment } from '@data/api'
 
 import { useOutletContext } from 'react-router'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import {
   FILTER_ALL,
   FILTER_PRIMARY,
