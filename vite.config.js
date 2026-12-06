@@ -112,6 +112,10 @@ export default defineConfig(({ mode }) => {
         transformMixedEsModules: true
       },
       outDir: 'build',
+      // Vite 4's default target. Vite 8 defaults to "baseline widely
+      // available" (Safari 16.4+), which ships syntax such as class static
+      // blocks that blank the whole app on older Safari / iOS 15.
+      target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
       sourcemap: !prod,
       rollupOptions: {
         output: {
