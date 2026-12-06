@@ -15,20 +15,20 @@
     "@tonejs/midi": "^2.0.28",
     "@uiw/react-md-editor": "^4.0.11",
     "axios": "^1.22.0",
-    "base-x": "^4.0.1",
+    "base-x": "^5.0.1",
     "blakejs": "^1.2.1",
-    "bs58check": "^2.1.2",
+    "bs58check": "^4.0.0",
     "classnames": "^2.3.2",
     "compressorjs": "^1.1.1",
-    "fflate": "^0.7.5",
+    "fflate": "^0.8.3",
     "framer-motion": "^15.0.1",
     "graphql": "^16.15.0",
-    "graphql-request": "^4.2.0",
+    "graphql-request": "^7.4.0",
     "html-midi-player": "^1.5.0",
     "json5": "^2.2.3",
     "keyboardjs": "^2.7.0",
-    "markdown-to-jsx": "^7.7.17",
-    "mime-types": "^2.1.35",
+    "markdown-to-jsx": "^9.11.0",
+    "mime-types": "^3.0.2",
     "pdfjs-dist": "5.4.296",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -44,7 +44,7 @@
     "recharts": "^3.8.1",
     "rehype-sanitize": "^6.0.0",
     "screenfull": "^6.0.2",
-    "swr": "^1.3.0",
+    "swr": "^2.5.1",
     "utif": "^3.1.0"
   },
   "scripts": {
@@ -83,7 +83,7 @@
     "@babel/core": "^7.29.17",
     "@babel/preset-react": "^7.29.17",
     "@eslint/js": "^10.0.1",
-    "@google/model-viewer": "^3.0.1",
+    "@google/model-viewer": "^4.4.0",
     "@storybook/addon-docs": "^11.0.2",
     "@storybook/addon-links": "^11.0.2",
     "@storybook/react-vite": "^11.0.2",
@@ -101,7 +101,7 @@
     "fs-extra": "^11.1.0",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "libsodium-wrappers": "^0.7.11",
+    "libsodium-wrappers": "^0.8.4",
     "lint-staged": "^17.7.0",
     "lodash": "^4.18.1",
     "path-browserify": "^1.0.1",
@@ -122,13 +122,14 @@
     "twemoji": "^14.0.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
+    "use-sync-external-store": "^1.7.0",
     "vite": "^8.4.1",
     "vite-compatible-readable-stream": "^3.6.1",
     "vite-plugin-ejs": "^2.0.0",
     "vite-plugin-eslint2": "^5.3.0",
     "vite-plugin-markdown": "^2.2.0",
     "vite-plugin-svgr": "^5.2.0",
-    "zustand": "^4.3.3"
+    "zustand": "^5.1.0"
   },
   "overrides": {
     "vite-plugin-markdown": {
@@ -149,9 +150,6 @@
     "react-use-clipboard": {
       "react": "$react",
       "react-dom": "$react-dom"
-    },
-    "swr": {
-      "react": "$react"
     }
   },
   "module": "commonjs",

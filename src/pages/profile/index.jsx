@@ -16,7 +16,7 @@ import Button from '@atoms/button/Button'
 import { Warning } from './warning'
 import { useLocalSettings } from '@context/localSettingsStore'
 import { useUserCommentCount } from '@data/messaging/token-comments'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 async function fetchUserInfo(addressOrSubjkt, type = 'user_address') {
@@ -82,7 +82,7 @@ const PROFILE_TOUR = [
   },
 ]
 
-export const useDisplayStore = create(
+export const useDisplayStore = createWithEqualityFn(
   subscribeWithSelector((get, set) => ({
     coreParticipants: undefined,
   }))
@@ -115,7 +115,7 @@ export default function Display() {
   const [showFilters /*setShowFilters*/] = useState(false)
   const { data: user, error } = useSWR(
     ['/user', address || subjkt],
-    (_, addressOrSubject) =>
+    ([_, addressOrSubject]) =>
       fetchUserInfo(addressOrSubject, address ? 'user_address' : 'name'),
     {
       revalidateIfStale: false,

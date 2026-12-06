@@ -23,6 +23,9 @@ import { useModerators } from '@data/roles'
 import { userActivityConds, globalActivityConds } from '@utils/activity'
 import { donationQuery } from '@data/donation-activity'
 
+// SWR 2 passes an array key to the fetcher as one argument (v1 spread it)
+const getTzktDataByKey = ([query, parameters]) => getTzktData(query, parameters)
+
 function reorderBigmapData(data, subKey, decode = false) {
   const bigmapData = data ? {} : undefined
   data?.forEach(
@@ -90,7 +93,7 @@ export function useBakersCount(active = true) {
   const parameters = active ? { active: true } : {}
   const { data, mutate } = useSWR(
     ['/v1/delegates/count', parameters],
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data ? parseInt(data) : 0, mutate]
@@ -108,7 +111,10 @@ export function useBakers(limit = 25, offset = 0) {
     limit,
     offset,
   }
-  const { data, mutate } = useSWR(['/v1/delegates', parameters], getTzktData)
+  const { data, mutate } = useSWR(
+    ['/v1/delegates', parameters],
+    getTzktDataByKey
+  )
 
   return [data, mutate]
 }
@@ -122,7 +128,10 @@ export function useAllDelegates() {
     select: 'address,bakingPower,numDelegators',
     limit: 10000,
   }
-  const { data, mutate } = useSWR(['/v1/delegates', parameters], getTzktData)
+  const { data, mutate } = useSWR(
+    ['/v1/delegates', parameters],
+    getTzktDataByKey
+  )
 
   return [data, mutate]
 }
@@ -171,7 +180,7 @@ export function useBakerDelegators(address, limit = 25, offset = 0) {
   }
   const { data, mutate } = useSWR(
     address ? ['/v1/accounts', parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data, mutate]
@@ -186,7 +195,7 @@ export function useDaoTokenBalance(address) {
   }
   const { data, mutate } = useSWR(
     address ? [`/v1/tokens/balances`, parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data?.[0] ? parseInt(data[0]) / DAO_TOKEN_DECIMALS : 0, mutate]
@@ -211,7 +220,7 @@ export function useDaoGovernanceParameters(daoStorage) {
     daoStorage?.governance_parameters
       ? [`/v1/bigmaps/${daoStorage.governance_parameters}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -227,7 +236,7 @@ export function useDaoProposals(daoStorage) {
     daoStorage?.proposals
       ? [`/v1/bigmaps/${daoStorage.proposals}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -265,7 +274,7 @@ export function useDaoUserVotes(address, daoStorage) {
     address && daoStorage?.token_votes
       ? [`/v1/bigmaps/${daoStorage.token_votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -282,7 +291,7 @@ export function useDaoCommunityVotes(community, daoStorage) {
     community && daoStorage?.representatives_votes
       ? [`/v1/bigmaps/${daoStorage.representatives_votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -299,7 +308,7 @@ export function useAliases(addresses) {
   }
   const { data, mutate } = useSWR(
     addresses?.length > 0 ? [`/v1/bigmaps/3919/keys`, parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, undefined, true), mutate]
@@ -386,7 +395,7 @@ export function useDaoMemberCount(minTokens) {
   }
   const { data, mutate } = useSWR(
     ['/v1/tokens/balances/count', parameters],
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data ? parseInt(data) : 0, mutate]
@@ -402,7 +411,7 @@ export function usePolls(pollsStorage) {
     pollsStorage?.polls
       ? [`/v1/bigmaps/${pollsStorage.polls}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -419,7 +428,7 @@ export function useUserPollVotes(address, pollsStorage) {
     address && pollsStorage?.votes
       ? [`/v1/bigmaps/${pollsStorage.votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -444,7 +453,7 @@ export function usePollsUsersAliases(userAddress, polls) {
 export function useObjkt(id) {
   const { data, mutate } = useSWR(
     id ? ['/poll/objkt/', id] : null,
-    async (_, id) => fetchObjktDetails(id),
+    async ([_, id]) => fetchObjktDetails(id),
     {
       revalidateIfStale: false,
       revalidateOnFocus: false,
@@ -881,7 +890,7 @@ export function useDaoTokenHolders(pageSize = 10) {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    async (_ns, limit, pageIndex) => {
+    async ([_ns, limit, pageIndex]) => {
       const url = `${
         import.meta.env.VITE_TZKT_API
       }/v1/tokens/balances?token.contract.eq=${DAO_TOKEN_CONTRACT}&token.tokenId.eq=0&account.ne=${DAO_TREASURY_CONTRACT}&balance.gt=0&sort.desc=balance&select=account,balance,transfersCount&limit=${limit}&offset=${
@@ -1257,8 +1266,8 @@ export function useUserActivity(address, activeTypes = []) {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    async (_ns, _addr, _filters, pageIndex) => {
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _addr, _filters, pageIndex]) => {
       const res = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
         USER_ACTIVITY_QUERY,
@@ -1331,8 +1340,8 @@ export function useTextActivity(activeTypes = [], sort = 'newest') {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    async (_ns, _filters, _sort, pageIndex) => {
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _filters, _sort, pageIndex]) => {
       const res = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
         TEXT_ACTIVITY_QUERY,
@@ -1408,8 +1417,8 @@ export function useGlobalActivity(activeTypes = [], sort = 'newest') {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    async (_ns, _filters, _sort, pageIndex) => {
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _filters, _sort, pageIndex]) => {
       const res = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
         GLOBAL_ACTIVITY_QUERY,

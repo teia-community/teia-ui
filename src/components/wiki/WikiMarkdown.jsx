@@ -1,4 +1,4 @@
-import { default as MarkdownToJSX } from 'markdown-to-jsx'
+import { default as MarkdownToJSX } from 'markdown-to-jsx/react'
 import { Link } from 'react-router'
 import styles from '@style'
 

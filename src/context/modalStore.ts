@@ -1,6 +1,6 @@
 import { ParametersInvalidBeaconError } from '@ecadlabs/beacon-core'
 import type { ReactNode } from 'react'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 // interface ModalOptions {
@@ -39,7 +39,7 @@ interface ModalStore {
   close: () => void
 }
 
-export const useModalStore = create<ModalStore>()(
+export const useModalStore = createWithEqualityFn<ModalStore>()(
   subscribeWithSelector((set, get) => ({
     collapsed: true,
     visible: false,

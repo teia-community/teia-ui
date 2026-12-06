@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { createWithEqualityFn } from 'zustand/traditional';
 import {
   createJSONStorage,
   persist,
@@ -16,7 +16,7 @@ export interface CopyrightStore {
   submitCopyrightAgreement: () => Promise<string | undefined>;
 }
 
-export const useCopyrightStore = create<CopyrightStore>()(
+export const useCopyrightStore = createWithEqualityFn<CopyrightStore>()(
   subscribeWithSelector(
     persist(
       (set) => ({

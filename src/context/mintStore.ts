@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   createJSONStorage,
   persist,
@@ -80,7 +80,7 @@ const defaultValues = {
   updateCustomLicenseData: () => {},
 }
 
-export const useMintStore = create<MintState>()(
+export const useMintStore = createWithEqualityFn<MintState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

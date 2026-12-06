@@ -14,7 +14,7 @@ function SubjktsSearchResults() {
 
   const { data } = useSWR(
     ['subjkts-search', searchTerm],
-    async (ns, term) => {
+    async ([ns, term]) => {
       const result = await fetchGraphQL(
         gql`
           query getSubjkts($subjkt: String!) {

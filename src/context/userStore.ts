@@ -11,7 +11,7 @@ import {
   MichelsonMap,
 } from '@taquito/taquito'
 import { stringToBytes } from '@taquito/utils'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -244,7 +244,7 @@ const buildSocialsMessage = (profile: Record<string, unknown>): string => {
 // Store
 // ---------------------------------------------------------------------------
 
-export const useUserStore = create<UserState>()(
+export const useUserStore = createWithEqualityFn<UserState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

@@ -5,7 +5,7 @@
 // this browser only, and neither is tied to a wallet, because the activity
 // feeds are the same for everyone.
 
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { ActivityFeedKey } from '@constants'
 
@@ -15,7 +15,7 @@ interface FeedReadState {
   markSeen: (feed: ActivityFeedKey, timestamp?: string) => void
 }
 
-export const useFeedReadStore = create<FeedReadState>()(
+export const useFeedReadStore = createWithEqualityFn<FeedReadState>()(
   persist(
     (set, get) => ({
       seen: {},

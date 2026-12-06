@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { Tezos, useUserStore } from './userStore'
 import { useModalStore } from './modalStore'
 import { COPYRIGHT_CONTRACT } from '../constants'
@@ -9,7 +9,7 @@ interface ProposalStore {
   executeProposal: (proposalId: number) => Promise<void>
 }
 
-export const useProposalStore = create<ProposalStore>(() => ({
+export const useProposalStore = createWithEqualityFn<ProposalStore>(() => ({
   submitProposal: async (kind, text) => {
     const show = useModalStore.getState().show
     const step = useModalStore.getState().step

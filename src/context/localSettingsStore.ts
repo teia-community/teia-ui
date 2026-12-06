@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -99,7 +99,7 @@ const defaultValues = {
   tezRateOverride: null as number | null,
 }
 // TODO: replace all the "set" methods with one that merges the state with the provided partial object
-export const useLocalSettings = create<LocalSettingsState>()(
+export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
   subscribeWithSelector(
     persist<LocalSettingsState>(
       (set, get) => ({
