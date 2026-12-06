@@ -31,8 +31,8 @@ function StepIndicator({ current, labels }) {
                 done
                   ? styles.stepCircleDone
                   : active
-                  ? styles.stepCircleActive
-                  : styles.stepCircle
+                    ? styles.stepCircleActive
+                    : styles.stepCircle
               }
               title={label}
             >
@@ -248,8 +248,8 @@ export default function CreateChannelModal({ isOpen, onClose }) {
     accessMode === 'unrestricted'
       ? 'Public'
       : accessMode === 'closed'
-      ? 'Private'
-      : 'Allowlist'
+        ? 'Private'
+        : 'Allowlist'
 
   if (!isOpen) return null
 

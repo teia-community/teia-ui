@@ -111,7 +111,7 @@ export function NewMultisigProposal({ quorum, memberCount, expirationDays }) {
     () => tokens.find((t) => `${t.contract}:${t.tokenId}` === tokenKey),
     [tokens, tokenKey]
   )
-  const unit = kind === 'token' ? token ?? TEZ : TEZ
+  const unit = kind === 'token' ? (token ?? TEZ) : TEZ
 
   // What each row becomes on-chain, and whether it can be sent at all.
   const parsed = useMemo(
@@ -285,8 +285,8 @@ export function NewMultisigProposal({ quorum, memberCount, expirationDays }) {
                   {ipfsPath
                     ? 'uploaded'
                     : uploading
-                    ? 'uploading…'
-                    : 'upload to IPFS'}
+                      ? 'uploading…'
+                      : 'upload to IPFS'}
                 </button>
                 {ipfsPath && (
                   <a

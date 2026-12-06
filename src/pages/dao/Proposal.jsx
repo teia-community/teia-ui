@@ -347,8 +347,8 @@ function ProposalVotesSummary({
   const requiredYesVotesForSupermajority = passesSupermajority
     ? 0
     : totalVotes === 0
-    ? voteScaling
-    : (negativeVotes * supermajority) / (1 - supermajority) - positiveVotes
+      ? voteScaling
+      : (negativeVotes * supermajority) / (1 - supermajority) - positiveVotes
 
   return (
     <div>

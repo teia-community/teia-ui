@@ -57,7 +57,9 @@
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  transition: border-color 0.15s ease, background-color 0.15s ease,
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
     transform 0.15s ease;
 
   &:hover {

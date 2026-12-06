@@ -10,7 +10,8 @@
   margin-bottom: 20px;
 
   .grid {
-    transition: background-color #{$theme-duration} ease-out,
+    transition:
+      background-color #{$theme-duration} ease-out,
       height #{$theme-duration} ease-out;
     font-size: var(--font-body);
     width: 100%;

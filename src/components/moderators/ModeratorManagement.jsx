@@ -267,8 +267,8 @@ export default function ModeratorManagement({
                       {myVote === true
                         ? '✅ Yes'
                         : myVote === false
-                        ? '❌ No'
-                        : '—'}
+                          ? '❌ No'
+                          : '—'}
                     </dd>
                   </div>
                 </dl>

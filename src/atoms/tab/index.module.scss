@@ -60,7 +60,9 @@
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  transition: max-width 0.2s ease-in-out, opacity 0.2s ease-in-out,
+  transition:
+    max-width 0.2s ease-in-out,
+    opacity 0.2s ease-in-out,
     visibility 0.2s ease-in-out;
 
   a {

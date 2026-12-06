@@ -36,7 +36,7 @@ function ProposalCard({
 
   // For edit proposals, find the version this edit is based on to show what was changed.
   const { data: versions } = useWikiVersions(
-    isEdit ? proposal.pageId ?? undefined : undefined
+    isEdit ? (proposal.pageId ?? undefined) : undefined
   )
   const baseCid = useMemo(() => {
     if (!isEdit || !versions?.length) return undefined

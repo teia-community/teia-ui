@@ -71,7 +71,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
             label={field.label}
             defaultValue={
               name === 'tags'
-                ? watch('tags') ?? field.defaultValue
+                ? (watch('tags') ?? field.defaultValue)
                 : field.defaultValue
             }
             placeholder={field.placeholder}

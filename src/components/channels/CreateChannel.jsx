@@ -200,8 +200,8 @@ export default function CreateChannel() {
                 ? 'Starting DM...'
                 : 'Creating...'
               : isDm
-              ? 'Start DM'
-              : 'Create Channel'}
+                ? 'Start DM'
+                : 'Create Channel'}
           </Button>
         </form>
       </div>

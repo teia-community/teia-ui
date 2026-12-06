@@ -351,8 +351,8 @@ export default function CurationEditor() {
       const repTs = upcoming
         ? e.soonestUpcoming
         : e.latest !== -Infinity
-        ? e.latest
-        : NaN
+          ? e.latest
+          : NaN
       return { ...e, upcoming, repTs }
     })
 
@@ -837,8 +837,8 @@ export default function CurationEditor() {
                 {feeMode === 'per_token'
                   ? 'set a fee on each token above'
                   : feeUnit === 'percent'
-                  ? 'share of the listing price of every token'
-                  : 'applies to every token'}
+                    ? 'share of the listing price of every token'
+                    : 'applies to every token'}
               </span>
             </div>
             <p className={styles.card_meta}>
@@ -861,8 +861,8 @@ export default function CurationEditor() {
               {submitting
                 ? 'Saving…'
                 : isEdit
-                ? 'Save changes'
-                : 'Create curation'}
+                  ? 'Save changes'
+                  : 'Create curation'}
             </Button>
             <Button
               onClick={() =>

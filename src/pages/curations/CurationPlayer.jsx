@@ -34,8 +34,8 @@ export default function CurationPlayer() {
           {!curation
             ? 'Curation not found.'
             : curation.moderated
-            ? 'This curation has been moderated by Teia.'
-            : 'This curation has been hidden.'}
+              ? 'This curation has been moderated by Teia.'
+              : 'This curation has been hidden.'}
         </p>
       </div>
     )

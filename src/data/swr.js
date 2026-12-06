@@ -55,7 +55,7 @@ export function useAccountDelegate(address) {
     address ? `/v1/accounts/${address}` : null,
     getTzktData
   )
-  return [data ? data.delegate ?? null : undefined, mutate]
+  return [data ? (data.delegate ?? null) : undefined, mutate]
 }
 
 /**
