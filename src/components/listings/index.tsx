@@ -9,6 +9,10 @@ import useSettings from '@hooks/use-settings'
 import { Line } from '@atoms/line'
 import { Listing, NFT } from '@types'
 import { useUserStore } from '@context/userStore'
+import {
+  SWAP_ZERO_PRICE_GAS_NOTICE,
+  getSwapPriceError,
+} from '@utils/postMintSwap'
 
 // TODO: add support for all kind of listings
 function ListingRow({
@@ -51,6 +55,10 @@ function ListingRow({
     return nft.restricted || walletBlockMap.get(listing.seller_address) === 1
   }, [nft.restricted, walletBlockMap, listing.seller_address])
 
+  // undefined until the user edits the price
+  const newPrice = reswapPrices[rowId]
+  const priceError = newPrice === undefined ? '' : getSwapPriceError(newPrice)
+
   return (
     <div className={styles.swap}>
       <div className={styles.issuer}>
@@ -83,7 +91,7 @@ function ListingRow({
             <>
               <div className={styles.break} />
               <input
-                value={reswapPrices[rowId] || listing.price / 1e6}
+                value={newPrice ?? listing.price / 1e6}
                 onChange={(ev) => {
                   const { value } = ev.target
                   setReswapPrices((prevVal) => ({
@@ -91,26 +99,21 @@ function ListingRow({
                     [rowId]: value,
                   }))
                 }}
-                type="number"
+                type="text"
                 placeholder="New price"
+                aria-label="New price"
                 style={{ width: '80px', marginRight: '5px' }}
               />
               <Button
                 alt={'Click to reswap'}
                 className={styles.smol}
                 shadow_box
+                disabled={newPrice === undefined || !!priceError}
                 onClick={async () => {
-                  const priceTz = reswapPrices[rowId]
-
-                  if (!priceTz || priceTz <= 0) {
-                    // TODO: communicate the error to the user.
-                    return
-                  }
-
                   // TODO: add a indicator (spinner or something) that shows that the reswap is in progress
                   // TODO: test reswap after teztok integration
 
-                  await reswap(nft, Math.round(priceTz * 1e6), listing)
+                  await reswap(nft, Math.round(newPrice * 1e6), listing)
 
                   // TODO: after the reswap was successful we should send some feedback to the user
                 }}
@@ -128,6 +131,17 @@ function ListingRow({
           >
             cancel
           </Button>
+        )}
+        {priceError && (
+          <p
+            role="alert"
+            style={{ flexBasis: '100%', color: 'var(--error-color)' }}
+          >
+            {priceError}
+          </p>
+        )}
+        {newPrice !== undefined && !priceError && Number(newPrice) === 0 && (
+          <p style={{ flexBasis: '100%' }}>{SWAP_ZERO_PRICE_GAS_NOTICE}</p>
         )}
       </div>
     </div>

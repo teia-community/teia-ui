@@ -12,7 +12,7 @@ import {
   SWAP_TEIA_FEE_DISCLOSURE,
   SWAP_ZERO_PRICE_GAS_NOTICE,
   clampSwapAmountOnBlur,
-  clampSwapPriceOnBlur,
+  getSwapPriceError,
 } from '@utils/postMintSwap'
 
 /**
@@ -38,6 +38,8 @@ export const Swap = () => {
 
   const [amount, setAmount] = useState('')
   const [price, setPrice] = useState('')
+  const [priceTouched, setPriceTouched] = useState(false)
+  const priceError = getSwapPriceError(price)
   //const [progress, setProgress] = useState(false)
   const [currency, setCurrency] = useState('tez')
 
@@ -66,9 +68,8 @@ export const Swap = () => {
       return
     }
 
-    // A blank price must not silently become a free listing now that 0 is allowed.
-    if (price === '' || price == null || price < 0) {
-      show(`Please enter a price for the swap (0 ꜩ is allowed)`)
+    if (priceError) {
+      setPriceTouched(true)
       return
     }
 
@@ -129,22 +130,29 @@ export const Swap = () => {
                   <h4>Price</h4>
                   <Input
                     style={style}
-                    type="number"
+                    type="text"
                     placeholder="Price Per OBJKT (XTZ)"
                     value={price}
-                    initial={0}
                     onChange={setPrice}
-                    onBlur={(e) => {
-                      setPrice(clampSwapPriceOnBlur(e.target.value))
-                    }}
+                    onBlur={() => setPriceTouched(true)}
                     disabled={progress}
                   />
-                  {price !== '' && Number(price) === 0 && (
+                  {priceTouched && priceError && (
+                    <p role="alert" style={{ color: 'var(--error-color)' }}>
+                      {priceError}
+                    </p>
+                  )}
+                  {!priceError && Number(price) === 0 && (
                     <p>{SWAP_ZERO_PRICE_GAS_NOTICE}</p>
                   )}
                 </div>
               </div>
-              <Button shadow_box onClick={handleSubmit} fit disabled={progress}>
+              <Button
+                shadow_box
+                onClick={handleSubmit}
+                fit
+                disabled={progress || (priceTouched && !!priceError)}
+              >
                 Swap
               </Button>
             </div>

@@ -28,19 +28,22 @@ export function clampSwapAmountOnBlur(raw, totalOwned) {
 }
 
 /**
- * @param {unknown} raw
- * @returns {number}
+ * Prices are typed in a text field: a number field hides what it can't read, so
+ * "3,5" arrives as 35 in Chrome and as blank in Firefox.
+ *
+ * @param {unknown} price
+ * @returns {string} what is wrong with the price, or '' when it is valid
  */
-export function clampSwapPriceOnBlur(raw) {
-  let val = parseFloat(String(raw))
-  if (Number.isNaN(val)) {
-    return 0
+export function getSwapPriceError(price) {
+  const val = String(price).trim()
+  if (val === '') {
+    return 'Please enter a price (0 ꜩ is allowed).'
   }
-  if (val > PRICE_MAX) {
-    return PRICE_MAX
+  if (!/^(\d+\.?\d{0,6}|\.\d{1,6})$/.test(val)) {
+    return 'Invalid price. Use only digits, and a dot for decimals (up to 6), for example 3.5'
   }
-  if (val < 0) {
-    return 0
+  if (Number(val) > PRICE_MAX) {
+    return `Invalid price. The maximum is ${PRICE_MAX} ꜩ.`
   }
-  return val
+  return ''
 }

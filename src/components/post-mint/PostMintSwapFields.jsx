@@ -8,7 +8,7 @@ import {
   SWAP_TEIA_FEE_DISCLOSURE,
   SWAP_ZERO_PRICE_GAS_NOTICE,
   clampSwapAmountOnBlur,
-  clampSwapPriceOnBlur,
+  getSwapPriceError,
 } from '@utils/postMintSwap'
 
 /**
@@ -21,19 +21,21 @@ export function PostMintSwapFields({
   royaltiesPercent,
 }) {
   const [amount, setAmount] = useState('')
+  const [amountMissing, setAmountMissing] = useState(false)
   const [price, setPrice] = useState('')
+  const [priceTouched, setPriceTouched] = useState(false)
+  const priceError = getSwapPriceError(price)
   const [address, swap] = useUserStore((st) => [st.address, st.swap])
-  const show = useModalStore((st) => st.show)
   const [progress] = useModalStore((st) => [st.progress])
 
   const handleSubmit = async () => {
     if (!amount) {
-      show(`Please enter an OBJKT quantity to swap (current value: ${amount})`)
+      // inline: a modal would replace this form
+      setAmountMissing(true)
       return
     }
-    // A blank price must not silently become a free listing now that 0 is allowed.
-    if (price === '' || price == null || price < 0) {
-      show(`Please enter a price for the swap (0 ꜩ is allowed)`)
+    if (priceError) {
+      setPriceTouched(true)
       return
     }
     // Same scale as Swap tab (`nft.royalties_total / 1000`) and mint_OBJKT (`royalties * 10`).
@@ -68,28 +70,35 @@ export function PostMintSwapFields({
           }}
           disabled={progress}
         />
+        {amountMissing && !amount && (
+          <p role="alert" style={{ color: 'var(--error-color)' }}>
+            Please enter a quantity.
+          </p>
+        )}
       </div>
       <Input
-        type="number"
+        type="text"
         label="Price"
         name="post-mint-price"
         placeholder="Price per OBJKT (XTZ)"
         value={price}
-        initial={0}
-        onChange={(v) => setPrice(v === '' ? '' : v)}
-        onBlur={() => {
-          setPrice((prev) => clampSwapPriceOnBlur(prev))
-        }}
+        onChange={setPrice}
+        onBlur={() => setPriceTouched(true)}
         disabled={progress}
       />
-      {price !== '' && Number(price) === 0 && (
+      {priceTouched && priceError && (
+        <p role="alert" style={{ color: 'var(--error-color)' }}>
+          {priceError}
+        </p>
+      )}
+      {!priceError && Number(price) === 0 && (
         <p style={{ fontSize: '0.9em' }}>{SWAP_ZERO_PRICE_GAS_NOTICE}</p>
       )}
       <Button
         shadow_box
         onClick={handleSubmit}
         fit
-        disabled={progress}
+        disabled={progress || (priceTouched && !!priceError)}
         style={{ marginTop: 12, marginBottom: 20 }}
       >
         Swap
