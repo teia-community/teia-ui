@@ -1,6 +1,30 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><script>
-sessionStorage.setItem('spa-404-redirect',location.pathname+location.search+location.hash);
-var b=(location.pathname.match(/^(\/[^\/]+\/previews\/pr-\d+\/)/)||[])[1]||'/';
-location.replace(location.origin+b);
-</script></head></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teia preview</title>
+<style>body{font-family:sans-serif;max-width:32em;margin:20vh auto;padding:0 1em}</style>
+</head>
+<body>
+<p id="message">Page not found.</p>
+<script>
+var match = location.pathname.match(/^(\/[^\/]+\/previews\/pr-\d+)(\/|$)/)
+var root = match && match[1] + '/'
+
+if (root && location.pathname !== root) {
+  // a page inside a preview: GitHub Pages can't route it, so open the preview itself
+  location.replace(root)
+} else if (root) {
+  // the preview itself is missing: redirecting here again would loop forever
+  document.getElementById('message').textContent =
+    'This preview is not ready yet, or it has been removed. This page opens it as soon as it is available.'
+  setInterval(function () {
+    fetch(root + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) { if (res.ok) location.reload() })
+      .catch(function () {})
+  }, 15000)
+}
+</script>
+</body>
+</html>
