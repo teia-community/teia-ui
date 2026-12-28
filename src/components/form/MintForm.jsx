@@ -142,8 +142,11 @@ export default function MintForm() {
 
   const onSubmit = async (data) => {
     try {
+      if (data.isTyped) {
+        data = await processTypedInput(data)
+      }
       // other non-typed nft mints that involves file upload
-      if (
+      else if (
         !AUTO_GENERATE_COVER_MIMETYPES.includes(data.artifact?.mimeType) &&
         data.artifact
       ) {
@@ -153,8 +156,12 @@ export default function MintForm() {
 
         const URL = window.URL || window.webkitURL
         data.artifact.reader = URL.createObjectURL(data.artifact.file)
-      } else if (data.typedinput) {
-        data = await processTypedInput(data)
+      } else if (data.artifact.mimeType === 'text/plain') {
+        // uploaded text file: generate its cover from the content
+        const text = await data.artifact.file.text()
+        data.cover = await convertFileToFileForm(
+          await generateTypedArtCoverImage(text, false)
+        )
       } else if (
         data.artifact.mimeType === 'audio/midi' ||
         data.artifact.mimeType === 'audio/mid'

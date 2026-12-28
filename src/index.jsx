@@ -345,7 +345,9 @@ const router = createBrowserRouter(
         </Route>
       </Route>
     </Route>
-  )
+  ),
+  // PR previews are served from a subfolder
+  { basename: import.meta.env.BASE_URL }
 )
 
 ReactDOM.createRoot(document.getElementById('root')).render(
