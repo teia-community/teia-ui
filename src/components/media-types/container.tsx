@@ -147,15 +147,11 @@ export const Container = ({
       <div ref={domElement} className={classes}>
         {inAnaverse ? anaverseView : childrenWithProps}
 
-        <div style={{ display: 'flex' }}>
+        <div className={styles.buttons}>
           {displayView && !iOS && !nofullscreen && (
             <Button
               alt={'Fullscreen Button'}
-              className={
-                styles.icon +
-                ' svg-icon ' +
-                (fullscreen ? styles.icon_fullscreen : '')
-              }
+              className={styles.icon + ' svg-icon '}
               onClick={toggleFullScreen}
             >
               {fullscreen ? (

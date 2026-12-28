@@ -55,7 +55,7 @@
     "build": "vite build",
     "postbuild": "node scripts/wiki-sitemap.mjs",
     "build-dev": "vite --mode development build",
-    "test": "vite test",
+    "test": "npm run test:ics",
     "test:ics": "node --test test/**/*",
     "screenshots": "playwright test",
     "eject": "react-scripts eject",

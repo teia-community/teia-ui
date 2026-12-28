@@ -134,7 +134,7 @@ const isDoubleMint = async (uri: string) => {
     }
 
     show(
-      `Duplicate mint detected: [#${data.tokens[0].token_id}](/objkt/${data.tokens[0].token_id}) is already minted`
+      `Duplicate mint detected: [#${data.tokens[0].token_id}](/objkt/${data.tokens[0].token_id}) is already minted. To mint it again, all its editions must be burned first.`
     )
 
     return true
@@ -330,6 +330,10 @@ export const prepareDirectory = async ({
   )
   console.debug(`Successfully uploaded directory to IPFS:`, hashes.directory)
   const uri = `ipfs://${hashes.directory}`
+
+  if (await isDoubleMint(uri)) {
+    throw Error('Double Mint', { cause: 'You already minted the same token.' })
+  }
 
   if (formats.length > 0) {
     formats[0].uri = uri
