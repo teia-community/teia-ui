@@ -56,11 +56,13 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
         env:
           URL: ${{ github.ref == 'refs/heads/main' && vars.WEBSITE_URL || vars.WEBSITE_PREVIEW_URL }}
+          # Cloudflare's Bot Fight Mode refuses GitHub's runners (403), so ask our own server directly
+          ORIGIN: ${{ vars.WEBSITE_ORIGIN }}
         run: |
           # The new container needs a moment before it gets traffic: try for 3 minutes
           for _ in $(seq 18); do
             sleep 10
-            result=$(curl -sI --max-time 10 -o /dev/null -w '%{http_code} %header{x-teia-commit-hash}' "$URL") || true
+            result=$(curl -sI ${ORIGIN:+--connect-to "::$ORIGIN:"} --max-time 10 -o /dev/null -w '%{http_code} %header{x-teia-commit-hash}' "$URL") || true
             echo "$URL: $result"
             if [ "$result" = "200 $GITHUB_SHA" ]; then exit 0; fi
           done
