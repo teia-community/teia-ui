@@ -10,9 +10,9 @@ import { useUserStore } from '@context/userStore'
 import { useObjktDisplayContext } from '..'
 import {
   SWAP_TEIA_FEE_DISCLOSURE,
-  maybeWarnLowSwapPrice,
+  SWAP_ZERO_PRICE_GAS_NOTICE,
   clampSwapAmountOnBlur,
-  clampSwapPriceOnBlur,
+  getSwapPriceError,
 } from '@utils/postMintSwap'
 
 /**
@@ -38,15 +38,12 @@ export const Swap = () => {
 
   const [amount, setAmount] = useState('')
   const [price, setPrice] = useState('')
+  const [priceTouched, setPriceTouched] = useState(false)
+  const priceError = getSwapPriceError(price)
   //const [progress, setProgress] = useState(false)
   const [currency, setCurrency] = useState('tez')
 
   const onChange = (e) => setCurrency(e.target.value)
-
-  const checkPrice = (value) => {
-    console.debug(value)
-    maybeWarnLowSwapPrice(show, value)
-  }
 
   const proxyAdminAddress = nft.artist_profile?.is_split
     ? nft.artist_profile.split_contract.administrator_address
@@ -71,8 +68,8 @@ export const Swap = () => {
       return
     }
 
-    if (price == null || price < 0) {
-      show(`Please enter a price for the swap (current value: ${price})`)
+    if (priceError) {
+      setPriceTouched(true)
       return
     }
 
@@ -133,21 +130,29 @@ export const Swap = () => {
                   <h4>Price</h4>
                   <Input
                     style={style}
-                    type="number"
+                    type="text"
                     placeholder="Price Per OBJKT (XTZ)"
                     value={price}
-                    initial={0}
                     onChange={setPrice}
-                    onBlur={(e) => {
-                      const val = clampSwapPriceOnBlur(e.target.value)
-                      setPrice(val)
-                      checkPrice(val)
-                    }}
+                    onBlur={() => setPriceTouched(true)}
                     disabled={progress}
                   />
+                  {priceTouched && priceError && (
+                    <p role="alert" style={{ color: 'var(--error-color)' }}>
+                      {priceError}
+                    </p>
+                  )}
+                  {!priceError && Number(price) === 0 && (
+                    <p>{SWAP_ZERO_PRICE_GAS_NOTICE}</p>
+                  )}
                 </div>
               </div>
-              <Button shadow_box onClick={handleSubmit} fit disabled={progress}>
+              <Button
+                shadow_box
+                onClick={handleSubmit}
+                fit
+                disabled={progress || (priceTouched && !!priceError)}
+              >
                 Swap
               </Button>
             </div>
