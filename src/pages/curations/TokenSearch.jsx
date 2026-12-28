@@ -67,7 +67,7 @@ export default function TokenSearch({ selectedKeys, onToggle }) {
   }
 
   const tokensToShow = artistTokens ?? results?.tokens ?? []
-  const artists = artistTokens ? [] : results?.artists ?? []
+  const artists = artistTokens ? [] : (results?.artists ?? [])
 
   return (
     <div>

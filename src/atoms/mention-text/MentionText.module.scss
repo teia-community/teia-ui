@@ -1,5 +1,11 @@
 @import '@styles/variables.scss';
 
+.textLink {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
 .mentionWrapper {
   position: relative;
   display: inline;

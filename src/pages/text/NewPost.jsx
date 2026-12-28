@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useRef, useMemo, Suspense } from 'react'
+import { Navigate, useNavigate } from 'react-router'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
 import { useLocalSettings } from '@context/localSettingsStore'
@@ -25,9 +25,11 @@ import {
   extensionFromMimetype,
 } from '@utils/mint'
 import { tokenSearchCommand } from '../../components/text/TokenSearchCommand'
+import { TagSuggestions } from '@components/tag-suggestions'
+import { appendTag } from '@utils/tag-suggestions.mjs'
+import { recordRecentTags } from '@utils/recent-tags'
+import MDEditor from '@components/md-editor'
 import styles from './index.module.scss'
-
-const MDEditor = lazy(() => import('@uiw/react-md-editor'))
 
 /** Parse teia-token HTML comments from markdown content */
 function parseEmbeddedTokens(content) {
@@ -284,6 +286,10 @@ export default function NewPost() {
       // Clear draft from localStorage
       localStorage.removeItem(DRAFT_KEY)
 
+      // Remember what the user typed (not the automatic "text" tag) so their
+      // own words come back in future suggestions.
+      recordRecentTags(tags)
+
       // Reset form and navigate to created posts
       setTitle('')
       setContent('')
@@ -321,7 +327,7 @@ export default function NewPost() {
         </div>
       )}
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-title">
         <label htmlFor="title">Title</label>
         <Input
           id="title"
@@ -333,7 +339,7 @@ export default function NewPost() {
         />
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-content">
         <label htmlFor="content">Content</label>
         <div
           className={styles.editor_wrapper}
@@ -379,7 +385,7 @@ export default function NewPost() {
         )}
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-tags">
         <label htmlFor="tags">Tags</label>
         <Input
           id="tags"
@@ -388,12 +394,17 @@ export default function NewPost() {
           value={tags}
           onChange={(e) => setTags(e.target.value)}
         />
+        <TagSuggestions
+          text={content}
+          value={tags}
+          onAdd={(tag) => setTags((current) => appendTag(current, tag))}
+        />
         <small className={styles.hint}>
           The "text" tag will be added automatically
         </small>
       </div>
 
-      <div className={styles.field_row}>
+      <div className={styles.field_row} data-tour="text-editions">
         <div className={styles.field}>
           <label htmlFor="editions">Editions</label>
           <Input
@@ -421,7 +432,7 @@ export default function NewPost() {
         </div>
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-license">
         <label htmlFor="license">License</label>
         <select
           id="license"
@@ -449,6 +460,7 @@ export default function NewPost() {
           type="submit"
           disabled={isSubmitting || !content.trim()}
           shadow_box
+          data-tour="text-mint"
         >
           {isSubmitting ? 'Minting...' : 'Mint Post'}
         </Button>

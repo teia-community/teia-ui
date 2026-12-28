@@ -2,7 +2,7 @@ import { useState, useMemo, useLayoutEffect } from 'react'
 import get from 'lodash/get'
 import { Loading } from '@atoms/loading'
 import { Page } from '@atoms/layout'
-import { useParams, useSearchParams, Outlet } from 'react-router-dom'
+import { useParams, useSearchParams, Outlet } from 'react-router'
 import useSWR from 'swr'
 import { getUser } from '@data/api'
 import { GetUserMetadata } from '@data/api'
@@ -11,10 +11,12 @@ import { validateAddress, ValidationResult } from '@taquito/utils'
 import Profile from './profile'
 import styles from '@style'
 import { Tabs } from '@atoms/tab'
+import Tour from '@components/tour'
 import Button from '@atoms/button/Button'
 import { Warning } from './warning'
 import { useLocalSettings } from '@context/localSettingsStore'
-import { create } from 'zustand'
+import { useUserCommentCount } from '@data/messaging/token-comments'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 async function fetchUserInfo(addressOrSubjkt, type = 'user_address') {
@@ -58,7 +60,29 @@ async function fetchUserInfo(addressOrSubjkt, type = 'user_address') {
 
   return user
 }
-export const useDisplayStore = create(
+const PROFILE_TOUR = [
+  { target: 'name', text: "The user's name: their SUBJKT, or alias." },
+  {
+    target: 'badges',
+    text: 'Roles in the Teia community, such as Moderator or TEIA Holder.',
+  },
+  { target: 'bio', text: 'A short bio the artist wrote about themselves.' },
+  {
+    target: 'address',
+    text: 'Their wallet address, or Tezos domain if they have one. Click to view on TzKT; the square copies it.',
+  },
+  {
+    target: 'socials',
+    text: 'Links the artist has added to their profile.',
+  },
+  { target: 'message', text: 'Send this artist a direct message.' },
+  {
+    target: 'tabs',
+    text: 'Browse their creations, collection, collabs, activity and more. Each tab has its own ? guide.',
+  },
+]
+
+export const useDisplayStore = createWithEqualityFn(
   subscribeWithSelector((get, set) => ({
     coreParticipants: undefined,
   }))
@@ -91,7 +115,7 @@ export default function Display() {
   const [showFilters /*setShowFilters*/] = useState(false)
   const { data: user, error } = useSWR(
     ['/user', address || subjkt],
-    (_, addressOrSubject) =>
+    ([_, addressOrSubject]) =>
       fetchUserInfo(addressOrSubject, address ? 'user_address' : 'name'),
     {
       revalidateIfStale: false,
@@ -109,6 +133,9 @@ export default function Display() {
     return underReviewMap.get(user.address) === 1
   }, [user?.address, underReviewMap])
 
+  // Exact comment count for the Comments tab badge (hidden excluded)
+  const { data: commentCount = 0 } = useUserCommentCount(user?.address)
+
   if (error) {
     throw error
   }
@@ -122,15 +149,20 @@ export default function Display() {
   }
 
   const TABS = [
-    { title: 'Creations', to: '' },
-    { title: 'Collection', to: 'collection' },
-    { title: 'Collabs', to: 'collabs' },
-    { title: 'Text', to: 'text' },
-    { title: 'Activity', to: 'activity' },
-    { title: 'Channels', to: 'channels' },
-    { title: 'Comments', to: 'comments' },
-    { title: 'Copyrights', to: 'copyrights' },
-    { title: 'Curations', to: 'curations' },
+    { title: 'Creations', to: '', tour: 'creations' },
+    { title: 'Collection', to: 'collection', tour: 'collection' },
+    { title: 'Collabs', to: 'collabs', tour: 'collabs' },
+    { title: 'Text', to: 'text', tour: 'text' },
+    { title: 'Activity', to: 'activity', tour: 'activity' },
+    { title: 'Channels', to: 'channels', tour: 'channels' },
+    {
+      title: 'Comments',
+      tour: 'comments',
+      to: 'comments',
+      count: commentCount > 0 ? commentCount : undefined,
+    },
+    { title: 'Copyrights', to: 'copyrights', tour: 'copyrights' },
+    { title: 'Curations', to: 'curations', tour: 'curations' },
   ]
 
   return (
@@ -144,10 +176,11 @@ export default function Display() {
         />
       ) : (
         <>
+          <Tour name="profile" steps={PROFILE_TOUR} />
           <Profile user={user} />
           {user.address.substr(0, 2) !== 'KT' && (
             <div className={styles.menu}>
-              <Tabs tabs={TABS} />
+              <Tabs tabs={TABS} tourTarget="tabs" />
 
               {/* <div className={styles.filter}>
           <Button

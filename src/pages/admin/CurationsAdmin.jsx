@@ -1,7 +1,7 @@
 // Moderation console tab
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Loading } from '@atoms/loading'
 import { PATH } from '@constants'

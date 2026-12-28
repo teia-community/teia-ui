@@ -56,7 +56,7 @@ const Select = forwardRef(
           placeholder={placeholder}
           isSearchable={search}
           menuPortalTarget={document.querySelector('body')}
-          value={value === (null || undefined) ? '' : value}
+          value={value ?? ''}
           {...props}
         />
         {children}

@@ -1,4 +1,4 @@
-import { useOutletContext, useParams, Navigate } from 'react-router-dom'
+import { useOutletContext, useParams, Navigate } from 'react-router'
 import { PATH } from '@constants'
 import { useWikiPageContent, resolvePageId } from '@data/wiki'
 import WikiEditor from './WikiEditor'

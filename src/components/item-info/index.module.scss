@@ -133,7 +133,9 @@ span[data-tooltip] {
     position: absolute;
     visibility: hidden;
     opacity: 1;
-    transition: transform 200ms ease, opacity 200ms;
+    transition:
+      transform 200ms ease,
+      opacity 200ms;
     z-index: 100;
   }
 

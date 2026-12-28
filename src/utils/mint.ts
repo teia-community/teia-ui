@@ -154,6 +154,8 @@ export const generateTypedArtCoverImage = async (
   let fontSize = Math.max(minFontSize, size * fontRatio)
 
   const cv_font = `${fontSize}px ${font}`
+  // a canvas doesn't load web fonts itself and would draw a fallback font
+  await document.fonts.load(cv_font).catch(() => {})
 
   const finalCtx = createCanvasContext(size, size)
   finalCtx.font = cv_font

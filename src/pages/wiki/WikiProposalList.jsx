@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Identicon } from '@atoms/identicons'
 import { PATH, WIKI_CONTRACT } from '@constants'
@@ -36,7 +36,7 @@ function ProposalCard({
 
   // For edit proposals, find the version this edit is based on to show what was changed.
   const { data: versions } = useWikiVersions(
-    isEdit ? proposal.pageId ?? undefined : undefined
+    isEdit ? (proposal.pageId ?? undefined) : undefined
   )
   const baseCid = useMemo(() => {
     if (!isEdit || !versions?.length) return undefined

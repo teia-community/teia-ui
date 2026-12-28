@@ -40,7 +40,7 @@ export function PostMintSwapFields({
     await swap(
       address,
       Number(royaltiesPercent) * 10,
-      parseFloat(price) * 1e6,
+      Math.round(parseFloat(price) * 1e6),
       String(tokenId),
       minterAddress,
       parseFloat(amount)

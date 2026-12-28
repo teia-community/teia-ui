@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Identicon } from '@atoms/identicons'
 import { walletPreview } from '@utils/string'
 import { getTimeAgo } from '@utils/time'

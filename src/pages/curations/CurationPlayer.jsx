@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import {
   useCuration,
   useCurationContent,
@@ -34,8 +34,8 @@ export default function CurationPlayer() {
           {!curation
             ? 'Curation not found.'
             : curation.moderated
-            ? 'This curation has been moderated by Teia.'
-            : 'This curation has been hidden.'}
+              ? 'This curation has been moderated by Teia.'
+              : 'This curation has been hidden.'}
         </p>
       </div>
     )

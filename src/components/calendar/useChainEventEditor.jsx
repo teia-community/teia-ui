@@ -131,8 +131,8 @@ export default function useChainEventEditor({ onMutate } = {}) {
           location: (doc.locations?.length
             ? doc.locations
             : doc.location
-            ? [doc.location]
-            : []
+              ? [doc.location]
+              : []
           ).join(', '),
           color: eventColorToken(doc.color) || '',
           tags: (doc.tags ?? []).join(', '),

@@ -1,6 +1,6 @@
 import classnames from 'classnames'
 import styles from '@style'
-import { NavLink, To } from 'react-router-dom'
+import { NavLink, To } from 'react-router'
 import { motion } from 'framer-motion'
 import React from 'react'
 
@@ -125,6 +125,8 @@ const Button = ({
       style={style}
       aria-label={alt}
       onClick={onClick}
+      // Without this a disabled button is only greyed out: it still clicks.
+      disabled={disabled}
       className={classes}
       {...props}
     >

@@ -135,7 +135,9 @@
   background: var(--gray-15);
   border: 1px solid var(--border-color);
   border-right: 3px solid var(--text-color);
-  transition: background-color 0.12s, color 0.12s;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
 
   &:hover {
     background: var(--text-color);

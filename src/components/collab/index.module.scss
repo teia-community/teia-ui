@@ -235,7 +235,8 @@
   color: var(--text-color);
   border-right: 2px solid var(--text-color);
   border-bottom: 2px solid var(--text-color);
-  transition: border-color #{$theme-duration} ease-out,
+  transition:
+    border-color #{$theme-duration} ease-out,
     color #{$theme-duration} ease-out;
 }
 

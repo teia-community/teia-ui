@@ -14,7 +14,7 @@ const hex2buf = (hex) =>
   )
 
 const b58cdecode = (enc, prefix) => {
-  return import('bs58check').then((bs58check) =>
+  return import('bs58check').then(({ default: bs58check }) =>
     bs58check.decode(enc).slice(prefix.length)
   )
 }

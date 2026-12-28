@@ -1,5 +1,5 @@
-import { useState, lazy, Suspense } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useState, Suspense } from 'react'
+import { useNavigate, useOutletContext } from 'react-router'
 import { Button } from '@atoms/button'
 import { Input } from '@atoms/input'
 import { useLocalSettings } from '@context/localSettingsStore'
@@ -11,9 +11,8 @@ import {
   createEditProposal,
   slugify,
 } from '@data/wiki'
+import MDEditor from '@components/md-editor'
 import styles from '@style'
-
-const MDEditor = lazy(() => import('@uiw/react-md-editor'))
 
 const AUDIO_EXTENSIONS = /\.(mp3|wav|ogg|flac|aac|m4a|opus|webm)(\?|$)/i
 const previewComponents = {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, Suspense } from 'react'
 import useSWR from 'swr'
 import { Button } from '@atoms/button'
 import { Identicon } from '@atoms/identicons'
@@ -12,10 +12,8 @@ import { msgIpfsToUrl } from '@data/messaging/ipfs'
 import { slugify } from '@data/wiki/links'
 import { EVENT_COLORS } from '@data/calendar-chain/colors'
 import RelatedPicker from './RelatedPicker'
+import MDEditor from '@components/md-editor'
 import styles from '@style'
-
-// Load Editor only when the author opts into Markdown formatting.
-const MDEditor = lazy(() => import('@uiw/react-md-editor'))
 
 const pad2 = (n) => String(n).padStart(2, '0')
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -307,13 +305,13 @@ export default function EventForm({
       startDate: on
         ? v.startDate.slice(0, 10)
         : v.startDate
-        ? `${v.startDate}T00:00`
-        : v.startDate,
+          ? `${v.startDate}T00:00`
+          : v.startDate,
       endDate: on
         ? v.endDate.slice(0, 10)
         : v.endDate
-        ? `${v.endDate}T00:00`
-        : v.endDate,
+          ? `${v.endDate}T00:00`
+          : v.endDate,
     }))
   }
 
@@ -393,10 +391,10 @@ export default function EventForm({
   const endFieldValue = !enabled
     ? values.endDate
     : seriesEnd
-    ? allDay
-      ? seriesEnd
-      : `${seriesEnd}T${values.startDate.slice(11, 16) || '00:00'}`
-    : ''
+      ? allDay
+        ? seriesEnd
+        : `${seriesEnd}T${values.startDate.slice(11, 16) || '00:00'}`
+      : ''
 
   // Live duplicate-name check
   const titleSlug = slugify(values.title || '')
@@ -1100,8 +1098,8 @@ export default function EventForm({
           {uploadingImages
             ? 'Uploading images…'
             : saving
-            ? 'Saving…'
-            : 'Save event'}
+              ? 'Saving…'
+              : 'Save event'}
         </Button>
       </div>
     </form>

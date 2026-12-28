@@ -8,7 +8,7 @@ Teia UI is the React frontend application for the community-owned Tezos NFT mark
 
 ## 2. Dev Environment
 
-Use Node.js v18+. Environment variables are loaded from `.env`.
+Use Node.js v24 (Vite 8 and cssnano need Node ≥ 22.12; CI and Docker use 24). Environment variables are loaded from `.env`.
 
 | Action | Command | Notes |
 | :--- | :--- | :--- |
@@ -25,7 +25,7 @@ Ensure all tests pass and code is correctly formatted before submitting a Pull R
 | :--- | :--- | :--- |
 | **Run Linter (ESLint)** | `npm run lint` | Checks JavaScript and JSX source files for code quality. |
 | **Format Code (Prettier)** | `npm run format` | Automatically reformats JS/JSX/SCSS files. |
-| **Run Tests (Unit/Misc)** | `npm test` | Executes standard testing scripts (currently mapped to `vite test`). |
+| **Run Tests (Unit/Misc)** | `npm test` | Runs the tests in `test/` with the Node.js test runner. |
 | **Run E2E Screenshots** | `npm run screenshots` | Executes Playwright tests for UI screenshot comparison. |
 
 ## 4. Key Project Structure

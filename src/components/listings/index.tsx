@@ -110,7 +110,7 @@ function ListingRow({
                   // TODO: add a indicator (spinner or something) that shows that the reswap is in progress
                   // TODO: test reswap after teztok integration
 
-                  await reswap(nft, priceTz * 1e6, listing)
+                  await reswap(nft, Math.round(priceTz * 1e6), listing)
 
                   // TODO: after the reswap was successful we should send some feedback to the user
                 }}

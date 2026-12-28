@@ -12,9 +12,9 @@ export const Comments = () => {
 
   const isHolder = Boolean(
     viewer_address &&
-      nft?.holdings?.some(
-        (h) => h.holder_address === viewer_address && parseInt(h.amount) > 0
-      )
+    nft?.holdings?.some(
+      (h) => h.holder_address === viewer_address && parseInt(h.amount) > 0
+    )
   )
 
   return (

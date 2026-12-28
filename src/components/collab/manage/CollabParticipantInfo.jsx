@@ -5,7 +5,7 @@ import classNames from 'classnames'
 import styles from '../index.module.scss'
 import { CollaboratorType, PATH } from '@constants'
 import ParticipantList from './ParticipantList'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useUserStore } from '@context/userStore'
 
 export const CollabParticipantInfo = ({ collabData, expanded = false }) => {
@@ -71,6 +71,7 @@ export const CollabParticipantInfo = ({ collabData, expanded = false }) => {
           {contract_address !== proxyAddress && isAdmin && (
             <Button
               shadow_box
+              data-tour="collab-sign-in"
               onClick={() =>
                 useUserStore.setState({
                   proxyAddress: contract_address,

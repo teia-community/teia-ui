@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
 /**
@@ -17,7 +17,7 @@ export function draftKey(eventId: number | null): string {
   return eventId == null ? 'new' : `edit-${eventId}`
 }
 
-export const useCalendarDraftStore = create<CalendarDraftStore>()(
+export const useCalendarDraftStore = createWithEqualityFn<CalendarDraftStore>()(
   persist(
     (set) => ({
       drafts: {},
