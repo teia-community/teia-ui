@@ -76,6 +76,8 @@ const defaultValues = {
   artifact: undefined,
   cover: undefined,
   thumbnail: undefined,
+  typedinput: undefined,
+  isMonoType: false,
   getValuesStored: () => {},
   updateCustomLicenseData: () => {},
 }

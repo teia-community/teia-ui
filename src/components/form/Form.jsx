@@ -1,6 +1,6 @@
 import Button from '@atoms/button/Button'
 import { get } from 'lodash'
-import { memo, useEffect } from 'react'
+import { memo, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { FormFields } from './FormFields'
 import { useMintStore } from '@context/mintStore'
@@ -14,14 +14,17 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
     reset,
     formState: { errors },
   } = useFormContext()
+  // Fields keep their own copy of the value: mount them anew when clearing
+  const [clearCount, setClearCount] = useState(0)
 
   return (
     <form style={{ width: '100%' }} onSubmit={handleSubmit(onSubmit)}>
       {fields.map((f) => {
+        const key = `${f.name}-${clearCount}`
         const value = f.watch ? watch(f.name) : null
         const field = (
           <FormFields
-            key={f.name}
+            key={key}
             register={register}
             value={value}
             control={control}
@@ -35,7 +38,7 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
         // `tour`: data-tour target for this field (see components/tour)
         return f.tour ? (
           <div
-            key={f.name}
+            key={key}
             data-tour={f.tour}
             // checkbox labels are full width blocks: hug the label instead
             style={f.type === 'checkbox' ? { width: 'fit-content' } : undefined}
@@ -51,7 +54,9 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
         onClick={
           () => {
             onReset?.()
-            reset(defaultValues)
+            // `defaultValues` still holds the values from before the reset
+            reset(useMintStore.getState())
+            setClearCount((n) => n + 1)
           }
           /*reset*/
         }
