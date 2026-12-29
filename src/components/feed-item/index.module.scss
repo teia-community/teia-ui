@@ -118,6 +118,18 @@
   video {
     object-fit: contain;
   }
+  .filter_label {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    z-index: 100;
+    max-width: calc(100% - 36px);
+    padding: 4px 8px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-size: $font-small;
+    pointer-events: none;
+  }
   &.blur {
     img,
     video {
