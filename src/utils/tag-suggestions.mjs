@@ -61,7 +61,11 @@ export function stripMarkdown(text) {
  * @returns {string[]}
  */
 export function tokenize(text) {
-  return (stripMarkdown(text).toLowerCase().match(/[a-z0-9]+/g) || []).filter(
+  return (
+    stripMarkdown(text)
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) || []
+  ).filter(
     (word) =>
       word.length >= 2 &&
       word.length <= 30 &&
@@ -180,22 +184,38 @@ export function suggestTags(
 }
 
 /**
- * Adds a tag to a comma separated field, keeping what the user typed and
- * ignoring a tag that is already there.
- * @param {string} value
- * @param {string} tag
+ * Where one tag ends and the next begins. Tags can't contain spaces: they never
+ * survived minting. A # starts a new tag and stays part of it.
  */
-export function appendTag(value, tag) {
-  const clean = normalizeTag(tag)
-  if (!clean) return String(value || '')
-  const current = String(value || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-  if (current.some((item) => normalizeTag(item) === clean)) {
-    return String(value || '')
-  }
-  return [...current, clean].join(', ')
+const BOUNDARY = /[\s,;，、]+|(?=#[^\s,;，、#])/
+
+/**
+ * The tags in a text, as they will be saved: `#art#loop` is `#art` and `#loop`.
+ * Repeated tags are dropped, whatever their case.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function parseTags(text) {
+  const seen = new Set()
+  return String(text || '')
+    .split(BOUNDARY)
+    .filter((tag) => {
+      const clean = normalizeTag(tag)
+      if (/^#*$/.test(clean) || seen.has(clean)) return false
+      seen.add(clean)
+      return true
+    })
+}
+
+/**
+ * Splits what is typed so far into the finished tags and the one still being
+ * typed.
+ * @param {string} text
+ * @returns {[string, string]}
+ */
+export function splitDraft(text) {
+  const typing = text.split(BOUNDARY).pop()
+  return [text.slice(0, text.length - typing.length), typing]
 }
 
 /** Builds the lookup the suggester needs from the committed vocabulary file. */

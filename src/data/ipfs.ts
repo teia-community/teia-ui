@@ -7,6 +7,7 @@ import { fetchGraphQL } from './api'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
 import { FileForm, FileMint, MintFormat } from '@types'
+import { parseTags } from '@utils/tag-suggestions.mjs'
 import { gql } from 'graphql-request'
 
 /**
@@ -493,7 +494,7 @@ async function buildMetadataFile({
   const metadata: TeiaMetadata = {
     name,
     description,
-    tags: tags ? tags.replace(/\s/g, '').split(',') : [],
+    tags: parseTags(tags),
     symbol: 'OBJKT',
     artifactUri: uri,
     displayUri,

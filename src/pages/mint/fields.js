@@ -5,7 +5,7 @@ import {
   MAX_ROYALTIES,
   MIN_ROYALTIES,
 } from '@constants'
-import { get, join, kebabCase, uniq } from 'lodash'
+import { get, kebabCase } from 'lodash'
 
 export const defaultValues = {
   title: '',
@@ -56,21 +56,9 @@ export const fields = [
   },
   {
     label: 'Tags',
-    type: 'text',
+    type: 'tags',
     tour: 'mint-tags',
-    placeholder: 'Comma separated. example: illustration, digital (optional)',
-    rules: {
-      setValueAs: (v) =>
-        join(
-          uniq(
-            v
-              .split(',')
-              .map((tag) => tag.trim())
-              .filter((n) => n)
-          ),
-          ','
-        ),
-    },
+    placeholder: 'Example: illustration, digital (optional)',
   },
   {
     label: 'Editions',
