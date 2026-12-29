@@ -11,7 +11,7 @@ import { useEffect } from 'react'
 import type { SplitContract } from '@types'
 
 export const CollabDisplay = () => {
-  const { id, name } = useParams()
+  const { address: id, name } = useParams()
 
   const { data, error } = useSWR(
     !id || !name ? ['/contract', id, name] : null,
