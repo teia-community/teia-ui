@@ -5,7 +5,8 @@ import styles from '@style'
 
 /**
  * Tags field: every tag is a chip that is removed by clicking it, so it is
- * clear what will be saved. Space, comma, # and Enter end a tag, like leaving the field.
+ * clear what will be saved. Space, comma and Enter end a tag, like leaving
+ * the field; a # starts the next one.
  *
  * @param {object} props
  * @param {string} props.value comma separated tags

@@ -133,12 +133,22 @@ test("suggests the user's own tag even when Teia has no such tag", () => {
   assert.ok(tags.includes('qqpersonal'), `expected qqpersonal in ${tags}`)
 })
 
-test('parseTags splits on spaces, commas and hashes', () => {
+test('parseTags splits on spaces and commas', () => {
   assert.deepEqual(parseTags(undefined), [])
-  assert.deepEqual(parseTags(' ,, # '), [])
+  assert.deepEqual(parseTags(' ,, # ## '), [])
   assert.deepEqual(parseTags('art, loop'), ['art', 'loop'])
   assert.deepEqual(parseTags('art loop\n3d'), ['art', 'loop', '3d'])
-  assert.deepEqual(parseTags('#anime#fiction#art'), ['anime', 'fiction', 'art'])
+})
+
+test('parseTags starts a new tag at a hash and keeps it', () => {
+  assert.deepEqual(parseTags('#anime#fiction #art'), [
+    '#anime',
+    '#fiction',
+    '#art',
+  ])
+  assert.deepEqual(parseTags('art#loop'), ['art', '#loop'])
+  assert.deepEqual(parseTags('#art, art, #ART'), ['#art', 'art'])
+  assert.deepEqual(parseTags('c#, loop'), ['c#', 'loop'])
 })
 
 test('parseTags keeps the case but drops repeated tags', () => {
@@ -153,7 +163,8 @@ test('splitDraft keeps the tag that is still being typed', () => {
   assert.deepEqual(splitDraft('art,'), ['art,', ''])
   assert.deepEqual(splitDraft('art lo'), ['art ', 'lo'])
   assert.deepEqual(splitDraft('#art'), ['', '#art'])
-  assert.deepEqual(splitDraft('#art#'), ['#art', '#'])
+  assert.deepEqual(splitDraft('#art#'), ['', '#art#'])
+  assert.deepEqual(splitDraft('#art#l'), ['#art', '#l'])
 })
 
 test('an established two-word tag folds in the weaker word it is made of', () => {
