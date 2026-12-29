@@ -2,11 +2,11 @@ import { Navigate, useParams } from 'react-router'
 import useSWR from 'swr'
 import get from 'lodash/get'
 import { PATH } from '@constants'
-import TokenCollection from '@atoms/token-collection'
-import { fetchCollabCreations } from '@data/api'
+import { fetchCollabContract } from '@data/api'
 import { CollaboratorType } from '@constants'
 import { Loading } from '@atoms/loading'
 import { useDisplayStore } from '@pages/profile'
+import Creations from '@pages/profile/creations'
 import { useEffect } from 'react'
 import type { SplitContract } from '@types'
 
@@ -16,7 +16,7 @@ export const CollabDisplay = () => {
   const { data, error } = useSWR(
     !id || !name ? ['/contract', id, name] : null,
     async () => {
-      const result = await fetchCollabCreations(
+      const result = await fetchCollabContract(
         name || id!,
         name ? 'subjkt' : 'address'
       )
@@ -26,7 +26,6 @@ export const CollabDisplay = () => {
       }
 
       return {
-        tokens: result.tokens,
         split_contract: result.split_contracts[0] as SplitContract,
       }
     },
@@ -51,9 +50,6 @@ export const CollabDisplay = () => {
     return <Loading message={'Collab contract'} />
   }
 
-  const { split_contract, tokens } = data
-  const address = split_contract?.contract_address
-
   const oldContractAddresses = [
     'KT1CSfR6kx3uwDEXpwuCPnqp3MhpzfPmnLKj',
     'KT1XhXv6jBpkahnvrtdiSi8foWXneWEjcz6F',
@@ -63,14 +59,5 @@ export const CollabDisplay = () => {
     return <Navigate to={`${PATH.ISSUER}/${id}`} replace />
   }
 
-  return (
-    <>
-      <TokenCollection
-        namespace="collab-tokens"
-        emptyMessage="This collab has no OBJKT creations to display"
-        swrParams={[address]}
-        query={{ tokens }}
-      />
-    </>
-  )
+  return <Creations />
 }

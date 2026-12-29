@@ -290,24 +290,13 @@ export async function getTokenInformationOnCollect(swap_id: number) {
   return data?.listings?.length ? data.listings[0] : null
 }
 
-export async function fetchCollabCreations(
+export async function fetchCollabContract(
   addressOrSubjkt: string,
   type = 'address'
 ) {
   const { data } = await fetchGraphQL(
     `
-    ${BaseTokenFieldsFragment}
-    query GetCollabCreations($addressOrSubjkt: String!) {
-      tokens(where: {${
-        type === 'address'
-          ? `artist_address: {_eq: $addressOrSubjkt}`
-          : `artist_profile: {name: {_eq: $addressOrSubjkt }}`
-      }, editions: {_gt: "0"}}, order_by: {token_id: desc}) {
-        ...baseTokenFields
-        tags {
-          tag
-        }
-      }
+    query GetCollabContract($addressOrSubjkt: String!) {
       split_contracts: teia_split_contracts(where: {${
         type === 'address'
           ? `contract_address: {_eq: $addressOrSubjkt}`
@@ -330,7 +319,7 @@ export async function fetchCollabCreations(
         }
       }
     }`,
-    'GetCollabCreations',
+    'GetCollabContract',
     { addressOrSubjkt }
   )
 
