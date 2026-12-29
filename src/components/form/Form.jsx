@@ -4,6 +4,7 @@ import { memo, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { FormFields } from './FormFields'
 import { useMintStore } from '@context/mintStore'
+import styles from '@style'
 
 function Form({ fields, defaultValues, children, onSubmit, onReset }) {
   const {
@@ -61,6 +62,7 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
           /*reset*/
         }
         type="button"
+        className={styles.clear_fields}
       >
         Clear Fields
       </Button>
