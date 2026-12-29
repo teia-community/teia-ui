@@ -9,6 +9,7 @@ import { Button } from '@atoms/button'
 import Tour from '@components/tour'
 import { useState } from 'react'
 import useSettings from '@hooks/use-settings'
+import { parseTags } from '@utils/tag-suggestions.mjs'
 
 // Continues the tour started on the Edit tab (see form/MintForm).
 const TOUR = [
@@ -86,11 +87,7 @@ export const Preview = () => {
   const [settled, setSettled] = useState(false)
 
   const { ignoreUriMap } = useSettings()
-  const token_tags = tags
-    ? tags === ''
-      ? []
-      : tags.replace(/\s/g, '').split(',')
-    : []
+  const token_tags = parseTags(tags)
 
   if (!artifact) {
     return (

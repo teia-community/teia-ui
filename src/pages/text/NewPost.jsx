@@ -25,8 +25,7 @@ import {
   extensionFromMimetype,
 } from '@utils/mint'
 import { tokenSearchCommand } from '../../components/text/TokenSearchCommand'
-import { TagSuggestions } from '@components/tag-suggestions'
-import { appendTag } from '@utils/tag-suggestions.mjs'
+import { TagInput } from '@components/tag-input'
 import { recordRecentTags } from '@utils/recent-tags'
 import MDEditor from '@components/md-editor'
 import styles from './index.module.scss'
@@ -387,17 +386,11 @@ export default function NewPost() {
 
       <div className={styles.field} data-tour="text-tags">
         <label htmlFor="tags">Tags</label>
-        <Input
-          id="tags"
-          type="text"
-          placeholder="Comma separated, e.g.: art, thoughts, tutorial"
-          value={tags}
-          onChange={(_, e) => setTags(e.target.value)}
-        />
-        <TagSuggestions
+        <TagInput
+          placeholder="Example: art, thoughts, tutorial"
           text={content}
           value={tags}
-          onAdd={(tag) => setTags((current) => appendTag(current, tag))}
+          onChange={setTags}
         />
         <small className={styles.hint}>
           The "text" tag will be added automatically

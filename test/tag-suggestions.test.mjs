@@ -6,7 +6,8 @@ import {
   tokenize,
   suggestTags,
   toVocabulary,
-  appendTag,
+  parseTags,
+  splitDraft,
 } from '../src/utils/tag-suggestions.mjs'
 
 const vocabulary = toVocabulary(
@@ -132,12 +133,27 @@ test("suggests the user's own tag even when Teia has no such tag", () => {
   assert.ok(tags.includes('qqpersonal'), `expected qqpersonal in ${tags}`)
 })
 
-test('appendTag keeps existing tags and skips duplicates', () => {
-  assert.equal(appendTag('', 'glitch'), 'glitch')
-  assert.equal(appendTag('art', 'glitch'), 'art, glitch')
-  assert.equal(appendTag('art, glitch', 'glitch'), 'art, glitch')
-  assert.equal(appendTag('art, Glitch', ' GLITCH '), 'art, Glitch')
-  assert.equal(appendTag('art,  ,', 'loop'), 'art, loop')
+test('parseTags splits on spaces, commas and hashes', () => {
+  assert.deepEqual(parseTags(undefined), [])
+  assert.deepEqual(parseTags(' ,, # '), [])
+  assert.deepEqual(parseTags('art, loop'), ['art', 'loop'])
+  assert.deepEqual(parseTags('art loop\n3d'), ['art', 'loop', '3d'])
+  assert.deepEqual(parseTags('#anime#fiction#art'), ['anime', 'fiction', 'art'])
+})
+
+test('parseTags keeps the case but drops repeated tags', () => {
+  assert.deepEqual(parseTags('Art4Artists, art4artists, ART'), [
+    'Art4Artists',
+    'ART',
+  ])
+})
+
+test('splitDraft keeps the tag that is still being typed', () => {
+  assert.deepEqual(splitDraft('art'), ['', 'art'])
+  assert.deepEqual(splitDraft('art,'), ['art,', ''])
+  assert.deepEqual(splitDraft('art lo'), ['art ', 'lo'])
+  assert.deepEqual(splitDraft('#art'), ['', '#art'])
+  assert.deepEqual(splitDraft('#art#'), ['#art', '#'])
 })
 
 test('an established two-word tag folds in the weaker word it is made of', () => {
