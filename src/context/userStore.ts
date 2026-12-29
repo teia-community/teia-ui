@@ -38,6 +38,7 @@ import {
   createSwapCalls,
   packData,
 } from '@utils/swap'
+import { BACKUP_REMINDER } from '@utils/postMintSwap'
 import { useModalStore } from './modalStore'
 // import teiaSwapLambda from '@components/collab/lambdas/teiaMarketplaceSwap.json'
 import teiaCancelSwapLambda from '@components/collab/lambdas/teiaMarketplaceCancelSwap.json'
@@ -295,6 +296,10 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             // skippable
             useModalStore.setState({ confirm: true })
             const confirm = await op.confirmation()
+            const backupReminder =
+              confirm?.completed && ['Mint', 'Collect'].includes(title)
+                ? `\n\n----\n\n${BACKUP_REMINDER}`
+                : ''
 
             if (opOptions?.swapId != null) {
               // get token information
@@ -333,12 +338,12 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
               show(
                 confirm?.completed ? `${title} Successful` : `${title} Error`,
-                collect_message
+                collect_message + backupReminder
               )
             } else if (!(skipSuccessModal && confirm?.completed)) {
               show(
                 confirm?.completed ? `${title} Successful` : `${title} Error`,
-                `[see on tzkt.io](https://tzkt.io/${op.opHash})`
+                `[see on tzkt.io](https://tzkt.io/${op.opHash})${backupReminder}`
               )
             }
             return op.opHash

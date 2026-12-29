@@ -7,6 +7,10 @@ export const SWAP_TEIA_FEE_DISCLOSURE =
 export const POST_MINT_SUSTAIN_TEIA =
   'Please help sustain Teia, swap your new OBJKT on Teia:'
 
+/** Markdown, shown after a successful mint or collect. */
+export const BACKUP_REMINDER =
+  'Keep a copy of your files: [how to back up your OBJKTs](/faq#backup)'
+
 export const SWAP_ZERO_PRICE_GAS_NOTICE =
   'Listing for 0 ꜩ makes this OBJKT free to collect, but Tezos network ' +
   'fees still apply: you pay them to list it, and collectors pay them to ' +

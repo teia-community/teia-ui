@@ -28,7 +28,7 @@ import { prepareFilesFromZIP } from '@utils/html'
 import { prepareDirectory, prepareFile } from '@data/ipfs'
 import { fetchMintedTokenIdWithRetry } from '@data/tzktMint'
 import { PostMintSwapFields } from '@components/post-mint/PostMintSwapFields'
-import { POST_MINT_SUSTAIN_TEIA } from '@utils/postMintSwap'
+import { BACKUP_REMINDER, POST_MINT_SUSTAIN_TEIA } from '@utils/postMintSwap'
 import { recordRecentTags } from '@utils/recent-tags'
 
 interface SelectField {
@@ -365,6 +365,8 @@ export const useMintStore = createWithEqualityFn<MintState>()(
           if (tokenId) {
             const body = `${tzktOp}
 
+${BACKUP_REMINDER}
+
 ----
 
 ${POST_MINT_SUSTAIN_TEIA}${titleLine}`
@@ -382,6 +384,8 @@ ${POST_MINT_SUSTAIN_TEIA}${titleLine}`
             show(
               'Mint successful',
               `${tzktOp}
+
+${BACKUP_REMINDER}
 
 ----
 

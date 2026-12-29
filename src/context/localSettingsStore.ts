@@ -30,6 +30,8 @@ export type RPC_NODES = (typeof rpc_nodes)[number]
 interface LocalSettingsState {
   applyTheme: (theme: Theme) => void
   has_seen_banner: boolean
+  /** The "back up your OBJKTs" notice on the own profile was closed. */
+  backupNoticeDismissed: boolean
   nsfwFriendly: boolean
   photosensitiveFriendly: boolean
   showBakerOnProfile: boolean
@@ -63,6 +65,7 @@ interface LocalSettingsState {
   setImgproxy: (imgproxy: boolean) => void
   setViewMode: (mode: ViewMode) => void
   setHasSeenBanner: (seen: boolean) => void
+  setBackupNoticeDismissed: (dismissed: boolean) => void
   setZen: (zen: boolean) => void
   theme: Theme
   themeDark: Theme
@@ -92,6 +95,7 @@ const defaultValues = {
   tilted: false,
   imgproxy: true,
   has_seen_banner: false,
+  backupNoticeDismissed: false,
   messageNotifications: true,
   // Nothing is watched until the viewer asks for it.
   feedNotifications: {} as Record<string, boolean>,
@@ -105,6 +109,8 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
       (set, get) => ({
         ...defaultValues,
         setHasSeenBanner: (has_seen_banner) => set({ has_seen_banner }),
+        setBackupNoticeDismissed: (backupNoticeDismissed) =>
+          set({ backupNoticeDismissed }),
         setMessageNotifications: (messageNotifications) =>
           set({ messageNotifications }),
         setFeedNotification: (feed, on) =>
