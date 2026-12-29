@@ -6,7 +6,7 @@ import { useParams, useSearchParams, Outlet } from 'react-router'
 import useSWR from 'swr'
 import { getUser } from '@data/api'
 import { GetUserMetadata } from '@data/api'
-import useSettings from '@hooks/use-settings'
+import { useModerationSettings } from '@hooks/use-settings'
 import { validateAddress, ValidationResult } from '@taquito/utils'
 import Profile from './profile'
 import styles from '@style'
@@ -90,7 +90,7 @@ export const useDisplayStore = createWithEqualityFn(
 
 export default function Display() {
   const { address, name: subjkt } = useParams()
-  const { walletBlockMap, underReviewMap } = useSettings()
+  const { walletBlockMap, underReviewMap } = useModerationSettings()
   const [overridePopup, setOverridePopup] = useState()
 
   const [showRestricted, setShowRestricted] = useState()

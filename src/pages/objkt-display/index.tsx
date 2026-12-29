@@ -14,7 +14,7 @@ import { RenderMediaType } from '@components/media-types'
 import { ItemInfo } from '@components/item-info'
 import styles from '@style'
 import './style.css'
-import useSettings from '@hooks/use-settings'
+import { useModerationSettings } from '@hooks/use-settings'
 import { TabOptions, Tabs } from '@atoms/tab/Tabs'
 import { useUserStore } from '@context/userStore'
 import { useLocalSettings } from '@context/localSettingsStore'
@@ -81,7 +81,7 @@ export const ObjktDisplay = () => {
   const showBakerOnToken = useLocalSettings((st) => st.showBakerOnToken)
 
   const { walletBlockMap, nsfwMap, photosensitiveMap, underReviewMap } =
-    useSettings()
+    useModerationSettings()
 
   const { data: nft, error }: { data?: NFT; error?: Error } = useSWR(
     ['/token', id],
