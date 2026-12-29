@@ -8,6 +8,7 @@ import { AudioVisualizer } from './AudioVisualizer'
 import {
   ALLOWED_FILETYPES_LABEL,
   ALLOWED_COVER_FILETYPES_LABEL,
+  ALLOWED_COVER_MIMETYPES,
   AUDIO_MIME_TYPES,
 } from '@constants'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -55,7 +56,8 @@ export const FormFields = ({ value, field, error, register, control }) => {
 
   switch (field.type) {
     case 'text':
-    case 'number':
+    case 'number': {
+      const { onChange, ...registered } = register(name, field.rules)
       return (
         <>
           <Input
@@ -75,7 +77,8 @@ export const FormFields = ({ value, field, error, register, control }) => {
                 : field.defaultValue
             }
             placeholder={field.placeholder}
-            {...register(name, field.rules)}
+            {...registered}
+            onChange={(_, e) => onChange(e)}
           >
             <Line />
             {error && <FieldError text error={error.message} />}
@@ -94,6 +97,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
           )}
         </>
       )
+    }
     case 'textarea':
       return (
         <Textarea
@@ -319,6 +323,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
                   placeHolder={value ? value?.file?.name : field.placeHolder}
                   className={styles.field}
                   onChange={onChange}
+                  allowedTypes={ALLOWED_COVER_MIMETYPES}
                   allowedTypesLabel={ALLOWED_COVER_FILETYPES_LABEL}
                 >
                   {error && <FieldError error={error.message} />}

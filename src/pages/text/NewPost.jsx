@@ -334,7 +334,7 @@ export default function NewPost() {
           type="text"
           placeholder="Give your post a title (optional)"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(_, e) => setTitle(e.target.value)}
           maxLength={500}
         />
       </div>
@@ -392,7 +392,7 @@ export default function NewPost() {
           type="text"
           placeholder="Comma separated, e.g.: art, thoughts, tutorial"
           value={tags}
-          onChange={(e) => setTags(e.target.value)}
+          onChange={(_, e) => setTags(e.target.value)}
         />
         <TagSuggestions
           text={content}
@@ -413,7 +413,7 @@ export default function NewPost() {
             min={1}
             max={MAX_EDITIONS}
             value={editions}
-            onChange={(e) => setEditions(parseInt(e.target.value) || 1)}
+            onChange={(_, e) => setEditions(parseInt(e.target.value) || 1)}
           />
         </div>
 
@@ -425,7 +425,7 @@ export default function NewPost() {
             min={MIN_ROYALTIES}
             max={MAX_ROYALTIES}
             value={royalties}
-            onChange={(e) =>
+            onChange={(_, e) =>
               setRoyalties(parseInt(e.target.value) || MIN_ROYALTIES)
             }
           />

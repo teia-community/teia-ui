@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { Button } from '@atoms/button'
 import Tour, { TourLink } from '@components/tour'
-import useSettings from '@hooks/use-settings'
+import { useModerationSettings } from '@hooks/use-settings'
 import useActivityFilter from '@hooks/use-activity-filter'
 import useAutoLoadMore from '@hooks/use-auto-load-more'
 import { useGlobalActivity } from '@data/swr'
@@ -75,7 +75,7 @@ const SOCIAL_TOUR = [
 
 /** Trade activity (sales/mints/listings/transfers) — the original feed. */
 export function TradesFeed() {
-  const { walletBlockMap } = useSettings()
+  const { walletBlockMap } = useModerationSettings()
   const type = useActivityFilter()
   const market = useActivityFilter()
   const [sort, setSort] = useState('newest')

@@ -43,7 +43,8 @@ interface InputProps {
   maxlength?: number
   label?: string
   onChange?: (
-    value: number | string | React.FormEvent<HTMLInputElement>
+    value: number | string,
+    event: React.FormEvent<HTMLInputElement>
   ) => void
   onBlur?: () => void
   // onWheel?: () => void
@@ -82,7 +83,6 @@ function Input(
 
   const handleInput = useCallback(
     (e: React.FormEvent<HTMLInputElement>) => {
-      onChange(e)
       const target = e.target as HTMLInputElement
       if (target) {
         const v =
@@ -93,7 +93,7 @@ function Input(
             : target.value;
   
         setValue(v)
-        onChange(v)
+        onChange(v, e)
       }
     },
     [setValue, onChange, type]

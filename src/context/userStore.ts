@@ -283,9 +283,16 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             )
           }, 15000)
 
-          const op = await op_to_send.send(send_options)
-
-          clearTimeout(timeout)
+          let op
+          try {
+            op = await op_to_send.send(send_options)
+          } catch (e) {
+            showError(title, e)
+            // Callers must not carry on as if the operation went through
+            throw e
+          } finally {
+            clearTimeout(timeout)
+          }
 
           try {
             step(
@@ -348,7 +355,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             }
             return op.opHash
           } catch (e) {
-            showError('Transfer', e)
+            showError(title, e)
           }
         },
 

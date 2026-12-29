@@ -63,7 +63,7 @@ export const Swap = () => {
 
   const handleSubmit = async () => {
     console.debug({ amount, price })
-    if (!amount) {
+    if (!(Number(amount) >= 1)) {
       show(`Please enter an OBJKT quantity to swap (current value: ${amount})`)
       return
     }
