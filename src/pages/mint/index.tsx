@@ -48,6 +48,18 @@ export default function Mint() {
     return proxyName || proxyAddress || userInfo?.name || address
   }, [address, proxyAddress, proxyName, userInfo?.name])
 
+  // The store is emptied after a mint, the form has to follow
+  useEffect(
+    () =>
+      useMintStore.subscribe(
+        (st) => st.artifact,
+        (artifact) => {
+          if (!artifact) methods.reset(useMintStore.getState())
+        }
+      ),
+    [methods]
+  )
+
   useEffect(() => {
     async function init() {
       if (address) {

@@ -3,7 +3,6 @@ import { Input } from '@atoms/input'
 import { Button } from '@atoms/button'
 import { useModalStore } from '@context/modalStore'
 import { useUserStore } from '@context/userStore'
-import { useMintStore } from '@context/mintStore'
 import {
   SWAP_TEIA_FEE_DISCLOSURE,
   SWAP_ZERO_PRICE_GAS_NOTICE,
@@ -47,7 +46,6 @@ export function PostMintSwapFields({
       minterAddress,
       parseFloat(amount)
     )
-    useMintStore.getState().reset()
   }
 
   return (
