@@ -145,6 +145,7 @@ query objkt($id: String!) {
   tokens_by_pk(fa2_address: "${HEN_CONTRACT_FA2}", token_id: $id) {
     ...baseTokenFields
     artist_profile {
+      user_address
       name
       is_split
       split_contract {
