@@ -41,8 +41,8 @@ export const Burn = () => {
   const totalOwned = useMemo(() => found?.amount || 0, [found])
 
   const handleSubmit = () => {
-    if (amount === '' || amount === '0') {
-      alert('Error: No amount specified.')
+    if (!Number.isInteger(amount) || amount < 1) {
+      alert('Error: Please enter a whole number of at least 1.')
       return
     }
 
@@ -73,6 +73,7 @@ export const Burn = () => {
               <Input
                 type="number"
                 placeholder="OBJKTs to burn"
+                min={1}
                 value={amount}
                 onChange={setAmount}
                 onBlur={(e) => {
