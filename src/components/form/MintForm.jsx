@@ -206,7 +206,10 @@ export default function MintForm() {
         <Form
           defaultValues={mintStoreState}
           onSubmit={onSubmit}
-          onReset={useMintStore.getState().reset}
+          onReset={() => {
+            useMintStore.getState().reset()
+            setNeedsCover(false)
+          }}
           fields={fields}
         >
           {preview && (
