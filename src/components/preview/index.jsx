@@ -4,6 +4,7 @@ import { RenderMediaType } from '../media-types'
 import { HTMLWarning } from '../media-types/html/warning'
 import styles from '@style'
 import { motion } from 'framer-motion'
+import { Link } from 'react-router'
 import { useMintStore } from '@context/mintStore'
 import { Button } from '@atoms/button'
 import Tour from '@components/tour'
@@ -160,6 +161,13 @@ export const Preview = () => {
           <Attribute title="Editions">{editions}</Attribute>
           <Attribute title="Royalties">{royalties}%</Attribute>
         </div>
+        <p className={styles.terms}>
+          By minting on teia.art you agree to the{' '}
+          <Link to="/terms" target="_blank">
+            Terms and Conditions
+          </Link>
+          .
+        </p>
         <Button
           onClick={() => useMintStore.getState().mint(ignoreUriMap)}
           shadow_box
