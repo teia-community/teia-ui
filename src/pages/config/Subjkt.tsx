@@ -71,6 +71,7 @@ export const Subjkt = () => {
   const [loading, setLoading] = useState(true)
   // const [address, setAddress] = useState('')
   const [subjkt, setSubjkt] = useState('')
+  const [savedSubjkt, setSavedSubjkt] = useState('')
   const [description, setDescription] = useState('')
   const [identicon, setIdenticon] = useState('')
   const [selectedFile, setSelectedFile] = useState<FileList | null>()
@@ -96,7 +97,10 @@ export const Subjkt = () => {
         if (res) {
           const { metadata, name } = res
 
-          if (name) setSubjkt(name)
+          if (name) {
+            setSubjkt(name)
+            setSavedSubjkt(name)
+          }
 
           if (metadata && !_.isEmpty(metadata?.data)) {
             if (metadata?.data?.description)
@@ -109,6 +113,17 @@ export const Subjkt = () => {
     }
     init() //.catch((e) => throw new Error(e.message))
   }, [])
+
+  // Names from before this check may stay as they are
+  const name_invalid = (name: string) => {
+    if (name === savedSubjkt || !/[^A-Za-z0-9-._ ]/.test(name)) return false
+
+    show(
+      'Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)'
+    )
+
+    return true
+  }
 
   const name_exists = async () => {
     if (!subjkt) return false
@@ -144,7 +159,7 @@ export const Subjkt = () => {
 
   // upload to profile pic + subjkt meta to IPFS & call the SUBJKT registry
   const subjkt_config = async () => {
-    if (await name_exists()) {
+    if (name_invalid(subjkt) || (await name_exists())) {
       return
     }
 
@@ -297,12 +312,11 @@ export const Subjkt = () => {
               value={subjkt}
               onChange={setSubjkt}
               onBlur={(e) => {
+                if (e.target.value === savedSubjkt) return
                 // Extra spaces are invisible: "name " would look like "name"
                 const name = e.target.value.trim().replace(/ +/g, ' ')
                 setSubjkt(name)
-                if(/[^A-Za-z0-9-._ ]/.test(name)) {
-                  show('Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)')
-                }
+                name_invalid(name)
               }}
               placeholder="can contain letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)"
               label="Username"
