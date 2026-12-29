@@ -35,6 +35,10 @@ const FAQ_TOUR = [
     text: 'Attach copy and usage rights to your OBJKTs when you mint, so collectors can license your work.',
   },
   {
+    target: 'faq-backup',
+    text: 'Why the files of an OBJKT can go offline, and how to keep your own copy.',
+  },
+  {
     target: 'faq-general',
     text: 'More answers to common questions, in the Teia docs.',
   },
@@ -53,15 +57,18 @@ const FAQ_TOUR = [
 ]
 
 export const FAQ = () => {
-  const Question = ({ text, answer, tour }) => {
-    const [isOpen, setIsOpen] = useState(false) // State to manage visibility
+  const Question = ({ id, text, answer, tour }) => {
+    // State to manage visibility, a link to /faq#<id> opens its answer
+    const [isOpen, setIsOpen] = useState(
+      Boolean(id) && window.location.hash === `#${id}`
+    )
 
     const toggleAnswer = () => {
       setIsOpen(!isOpen) // Toggle the state
     }
 
     return (
-      <li className={styles.buttons}>
+      <li id={id} className={styles.buttons}>
         <Button onClick={toggleAnswer} data-tour={tour}>
           {text}
         </Button>
@@ -419,6 +426,29 @@ export const FAQ = () => {
   </ul>
   <br />
   <p>By using TEIA's copyright features, you acknowledge and agree to these terms. TEIA provides the tools to facilitate these agreements but assumes no liability for their enforcement or interpretation.</p>
+</div>
+`}
+          />
+          <Question
+            id="backup"
+            text="How Do I Keep My Art Online?"
+            tour="faq-backup"
+            answer={`
+<div class="markdown-body">
+  <br />
+  <h2>Why Art Can Disappear</h2>
+  <p>Your OBJKT is on the Tezos blockchain, but its files (the artwork, cover and metadata) are usually on IPFS, a network of computers that share files. A file only stays online while at least one of them keeps hosting it. This is called "pinning".</p>
+  <br />
+  <p>If nobody pins a file anymore, it goes offline. The token still exists, but it points to nothing. You may not notice at first, because marketplaces can keep showing their own cached copy for a while. Teia can't promise to host every file forever, so keep a copy of what matters to you, whether you made it or collected it.</p>
+  <br />
+  <h3>What You Can Do</h3>
+  <ul>
+    <li><strong>Artists: keep your original files</strong>, exactly as you uploaded them, in more than one place.</li>
+    <li><strong>Pin your OBJKTs yourself.</strong> <a href="https://porcupin.xyz/" target="_blank" rel="noopener noreferrer" style="text-decoration: underline">Porcupin</a> is a free, open source app that watches your wallets and pins the files of the tokens you created and collected. It runs on Windows, macOS, Linux, a server or a Raspberry Pi. It is not made or run by Teia.</li>
+    <li><strong>Or pin files one by one</strong> with your own IPFS node or a pinning service. The Info tab of every OBJKT links to its file and metadata on IPFS.</li>
+  </ul>
+  <br />
+  <p><strong>Good to know:</strong> your own node only helps others while it is switched on and online. When it is off you still have your copy, but nobody can load it from you.</p>
 </div>
 `}
           />

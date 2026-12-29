@@ -10,6 +10,7 @@ import {
 import TokenCollection from '@atoms/token-collection'
 import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
 import Tour from '@components/tour'
+import { BackupNotice } from '@components/backup-notice'
 
 import { useOutletContext } from 'react-router'
 import { useSearchParams } from 'react-router'
@@ -42,6 +43,7 @@ export default function Creations() {
   return (
     <>
       <Tour name="creations" steps={TOUR} />
+      <BackupNotice address={address} title="Are your OBJKTs backed up?" />
       <Filters
         filter={filter}
         onChange={setFilter}
