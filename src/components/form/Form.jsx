@@ -63,7 +63,8 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
       <Button
         fit
         shadow_box
-        disabled={Object.keys(errors).length > 0}
+        // Fields that are no longer shown keep their old error
+        disabled={fields.some((f) => get(errors, f.name))}
         data-tour="mint-submit"
       >
         Submit
