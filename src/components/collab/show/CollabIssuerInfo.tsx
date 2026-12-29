@@ -12,7 +12,9 @@ export const CollabIssuerInfo = ({ creator }: { creator: ArtistProfile }) => {
   const [showCollabSummary, setShowCollabSummary] = useState(false)
 
   const shareholders = get(creator, 'split_contract.shareholders', [])
-  const path = name ? `/collab/${name}` : `${PATH.COLLAB}/${user_address}`
+  const path = name
+    ? `/collab/${encodeURIComponent(name)}`
+    : `${PATH.COLLAB}/${user_address}`
 
   return (
     <div
