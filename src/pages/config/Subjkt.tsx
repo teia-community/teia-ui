@@ -43,7 +43,7 @@ const PROFILE_TOUR = [
   },
   {
     target: 'profile-username',
-    text: 'Your username. Letters, numbers, dot, dash and underscore only, and each name can belong to one wallet.',
+    text: 'Your username. Letters, numbers, spaces, dot, dash and underscore only, and each name can belong to one wallet.',
   },
   { target: 'profile-description', text: 'A short bio, up to 500 characters.' },
   {
@@ -297,13 +297,16 @@ export const Subjkt = () => {
               value={subjkt}
               onChange={setSubjkt}
               onBlur={(e) => {
-                if(/[^A-Za-z0-9-._]/.test(e.target.value)) {
-                  show('Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), . (dot), - (dash), _ (underscore)')
+                // Extra spaces are invisible: "name " would look like "name"
+                const name = e.target.value.trim().replace(/ +/g, ' ')
+                setSubjkt(name)
+                if(/[^A-Za-z0-9-._ ]/.test(name)) {
+                  show('Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)')
                 }
               }}
-              placeholder="can contain letters (a-z A-Z), numbers (0-9), . (dot), - (dash), _ (underscore)"
+              placeholder="can contain letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)"
               label="Username"
-              pattern="^[A-Za-z0-9-._]*$"
+              pattern="^[A-Za-z0-9\-._ ]*$"
             />
             </div>
             <div data-tour="profile-description">
