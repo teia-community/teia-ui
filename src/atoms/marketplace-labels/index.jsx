@@ -39,7 +39,10 @@ export const RestrictedLabel = () => (
 )
 
 export const VersumLabel = () => (
-  <ListingLabel label="Versum.xyz" alt="This swap is through versum.xyz" />
+  <ListingLabel
+    label="Versum.xyz"
+    alt="This swap is through versum.xyz, which no longer accepts purchases"
+  />
 )
 
 /**

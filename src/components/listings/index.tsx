@@ -74,6 +74,7 @@ function ListingRow({
         <MarketplaceLabel listing={listing} />
         {!restricted &&
           walletBlockMap.get(listing.seller_address) !== 1 &&
+          listing.type !== 'VERSUM_SWAP' &&
           !isOwnSwap && (
             <Button
               alt={'collect'}

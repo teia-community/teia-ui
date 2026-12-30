@@ -13,7 +13,11 @@ const Editions = ({ prefix, nft, className }) => {
     if (isLoading) return
     return sum(
       nft.listings
-        ?.filter((listing) => walletBlockMap.get(listing.seller_address) !== 1)
+        ?.filter(
+          (listing) =>
+            walletBlockMap.get(listing.seller_address) !== 1 &&
+            listing.type !== 'VERSUM_SWAP'
+        )
         .map(({ amount_left }) => amount_left)
     )
   }, [isLoading, nft.listings, walletBlockMap])
