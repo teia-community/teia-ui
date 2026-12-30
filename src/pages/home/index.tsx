@@ -35,6 +35,7 @@ export const feedComponentMap: FeedComponentMap = {
   '🇵🇸 Tez4Pal': FEEDS.Tez4PalFeed,
   Random: FEEDS.RandomFeed,
   'New OBJKTs': FEEDS.NewObjktsFeed,
+  '1/1 OBJKTs': FEEDS.OneOfOneFeed,
   '3D': FEEDS.GlbFeed,
   Video: FEEDS.VideoFeed,
   Image: FEEDS.ImageFeed,
