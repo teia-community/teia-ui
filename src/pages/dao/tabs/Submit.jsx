@@ -14,6 +14,7 @@ import {
   useDaoTokenBalance,
 } from '@data/swr'
 import LoadingDaoMessage from '../LoadingDaoMessage'
+import { toSmallestUnit } from '@utils/multisig-proposals.mjs'
 import styles from '@style'
 
 const PROPOSAL_KINDS = {
@@ -244,7 +245,7 @@ function TransferTezProposalForm({ callback }) {
       title,
       descriptionIpfsCid,
       transfers.map((transfer) => ({
-        amount: transfer.amount * 1000000,
+        amount: toSmallestUnit(transfer.amount, 6),
         destination: transfer.destination,
       })),
       callback

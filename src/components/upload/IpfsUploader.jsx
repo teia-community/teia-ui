@@ -83,16 +83,22 @@ export default function IpfsUploader({
 async function uploadFileToIpfs(file, displayUploadInformation) {
   const step = useModalStore.getState().step
   const close = useModalStore.getState().close
+  const showError = useModalStore.getState().showError
 
   if (displayUploadInformation) {
     step('IPFS upload', `Uploading ${file.name} to IPFS...`)
   }
 
-  const cid = await uploadFileToIPFSProxy(file)
+  try {
+    const cid = await uploadFileToIPFSProxy(file)
 
-  if (displayUploadInformation) {
-    close()
+    if (displayUploadInformation) {
+      close()
+    }
+
+    return cid ?? ''
+  } catch (e) {
+    showError('IPFS upload', e)
+    return ''
   }
-
-  return cid
 }
