@@ -266,15 +266,17 @@ do
     end
 end
 
--- Never answer with an empty feed because TzKT failed: calendar apps would drop
--- every event. Send the last good one, or an error so they keep what they have.
-if not keys then
+-- Never answer with an empty feed because TzKT or the gateway failed: calendar
+-- apps would drop every event. Send the last good one, or an error so they keep
+-- what they have.
+local function send_last()
     local last = store and store:get("last")
     if not last then return ngx.exit(ngx.HTTP_SERVICE_UNAVAILABLE) end
     store:set("ics", last, 60)
     ngx.print(last)
-    return
 end
+
+if not keys then return send_last() end
 
 local dtstamp = os.date("!%Y%m%dT%H%M%SZ")
 
@@ -291,6 +293,7 @@ local lines = {
 }
 
 local complete = true
+local documents = 0
 
 for _, entry in ipairs(keys) do
     local value = entry.value
@@ -299,6 +302,7 @@ for _, entry in ipairs(keys) do
         local res = bare:match("^%w+$") and ngx.location.capture("/ipfsmsg/" .. bare)
         if res and res.status ~= 200 then complete = false end
         if res and res.status == 200 then
+            documents = documents + 1
             local doc = cjson.decode(res.body)
             local start = type(doc) == "table" and doc.startDate or nil
             -- One malformed document must only drop its own event, never the
@@ -367,6 +371,8 @@ for _, entry in ipairs(keys) do
         end
     end
 end
+
+if documents == 0 and not complete then return send_last() end
 
 lines[#lines + 1] = "END:VCALENDAR"
 
