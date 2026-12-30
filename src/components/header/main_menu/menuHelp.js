@@ -8,6 +8,8 @@ export const MENU_HELP = {
     'Set your name, bio, avatar and links. Your profile is saved on-chain, so saving it is a small Tezos transaction.',
   Settings:
     'Display and notification preferences, saved in this browser only. They work without signing in.',
+  'Old Swaps':
+    'Get back OBJKTs you still have on the old hicetnunc marketplace.',
   Moderation:
     'Moderation runs from the DAO multisig: actions are proposed and approved on-chain by the core team, with no moderator server in between.',
   'Sign in':
