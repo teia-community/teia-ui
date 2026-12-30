@@ -9,7 +9,7 @@ import styles from '@style'
 const TEXT_TOUR = [
   {
     target: 'text-tabs',
-    text: "Community shows everyone's text posts and Bulletin shows official Teia posts. Sync your wallet to see Your Posts and write a New Post.",
+    text: "Community shows everyone's text posts, TEIA Members those by people who hold TEIA tokens, and Bulletin the official Teia posts. Sync your wallet to see Your Posts and write a New Post.",
   },
   {
     target: 'text-post',
@@ -43,6 +43,7 @@ const TEXT_TOUR = [
 
 const TABS = [
   { title: 'Community', to: '' },
+  { title: 'TEIA Members', to: 'members' },
   { title: 'Bulletin', to: 'bulletin' },
   { title: 'Your Posts', to: 'yourposts', private: true },
   { title: 'New Post', to: 'newpost', private: true },
