@@ -105,6 +105,8 @@ interface UserState {
   donate: (amount: number, destinationAddress: string) => OperationReturn
   /** Cancel Swap */
   cancel: (contract: string, swap_id: number) => OperationReturn
+  /** Cancel a listing on objkt.com */
+  cancelAsk: (contract: string, ask_id: string) => OperationReturn
   /** Cancel Swap from V1 */
   cancelV1: (swapid: string) => OperationReturn
   /** Retrieve account from localStorage (beacon mechanism) */
@@ -579,7 +581,10 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             if (['HEN_SWAP_V2', 'TEIA_SWAP'].includes(listing.type)) {
               const contract = await Tezos.wallet.at(listing.contract_address)
               batch = contract.methodsObject.collect(parseInt(listing.swap_id))
-            } else if (['OBJKT_ASK', 'OBJKT_ASK_V2'].includes(listing.type)) {
+            } else if (listing.type === 'OBJKT_ASK') {
+              const contract = await Tezos.wallet.at(listing.contract_address)
+              batch = contract.methodsObject.fulfill_ask(parseInt(listing.ask_id))
+            } else if (listing.type === 'OBJKT_ASK_V2') {
               const contract = await Tezos.wallet.at(listing.contract_address)
               batch = contract.methodsObject.fulfill_ask({ ask_id: parseInt(listing.ask_id) })
             } else if (['OBJKT_ASK_V3', 'OBJKT_ASK_V3_PRE', 'OBJKT_ASK_V3_2'].includes(listing.type)) {
@@ -591,9 +596,6 @@ export const useUserStore = createWithEqualityFn<UserState>()(
                 condition_extra: null,
                 referrers: MichelsonMap.fromLiteral({}),
               })
-            } else if (['VERSUM_SWAP'].includes(listing.type)) {
-              const contract = await Tezos.wallet.at(listing.contract_address)
-              batch = contract.methodsObject.collect_swap(['1', listing.swap_id])
             }
 
             const swapId = ['HEN_SWAP_V2', 'TEIA_SWAP'].includes(listing.type)
@@ -661,6 +663,25 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             amount: 0,
             storageLimit: 310,
           })
+        },
+
+        cancelAsk: async (contract_address, ask_id) => {
+          const handleOp = get().handleOp
+          const showError = useModalStore.getState().showError
+          const step = useModalStore.getState().step
+
+          step('Cancel Listing', 'Waiting for wallet', true)
+
+          try {
+            const contract = await Tezos.wallet.at(contract_address)
+            const batch = contract.methodsObject.retract_ask(parseInt(ask_id))
+            return await handleOp(batch, 'Cancel Listing', {
+              amount: 0,
+              storageLimit: 310,
+            })
+          } catch (e) {
+            showError('Cancel Listing', e)
+          }
         },
 
         reswap: async (nft, price, swap) => {

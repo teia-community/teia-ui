@@ -63,8 +63,11 @@ const ItemInfo = ({ nft }) => {
 
   const restricted = walletBlockMap.get(nft.artist_address) === 1
 
+  // Versum paused its marketplace, its listings can't be collected anymore
   const cheapestListing = nft.listings.find(
-    (listing) => walletBlockMap.get(listing.seller_address) !== 1
+    (listing) =>
+      walletBlockMap.get(listing.seller_address) !== 1 &&
+      listing.type !== 'VERSUM_SWAP'
   )
 
   // Check collab status
