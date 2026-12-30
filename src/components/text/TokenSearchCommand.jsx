@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { commands } from '@uiw/react-md-editor'
 import { searchTokensForEmbed } from '@data/api'
-import { getTokenPreviewUrl } from '@utils/token'
+import { getTokenPreviewUrl, thumbnailOf } from '@utils/token'
+import { useLocalSettings } from '@context/localSettingsStore'
 import { HashToURL } from '@utils'
 import styles from './TokenSearchCommand.module.scss'
 
@@ -13,6 +14,7 @@ function TokenSearchDropdown({ close, textApi }) {
   const [selectedArtist, setSelectedArtist] = useState(null)
   const debounceRef = useRef(null)
   const inputRef = useRef(null)
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -159,9 +161,7 @@ function TokenSearchDropdown({ close, textApi }) {
                 <div className={styles.section_label}>Tokens</div>
               )}
               {tokensToShow.map((token) => {
-                const thumbUrl = token.display_uri
-                  ? HashToURL(token.display_uri, 'CDN', { size: 'small' })
-                  : ''
+                const thumbUrl = thumbnailOf(token, imgproxy)
                 const artistName =
                   token.artist_profile?.name ||
                   token.artist_address?.slice(0, 8) + '...'

@@ -7,7 +7,7 @@ import Tour, { TourLink } from '@components/tour'
 import { Loading } from '@atoms/loading'
 import { Identicon } from '@atoms/identicons'
 import { POLLS_CONTRACT } from '@constants'
-import { HashToURL } from '@utils'
+import { thumbnailOf } from '@utils/token'
 import { getTimeAgo } from '@utils/time'
 import useActivityFilter from '@hooks/use-activity-filter'
 import { useUserStore } from '@context/userStore'
@@ -220,6 +220,7 @@ export default function NotificationsCenter() {
     [tokenActivity]
   )
   const tokens = useObjktsByIds(tokenIds)
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
 
   // Every source, flattened into rows that can be sorted against each other.
   const items = useMemo(() => {
@@ -271,11 +272,7 @@ export default function NotificationsCenter() {
     for (const [tokenKey, activity] of Object.entries(tokenActivity ?? {})) {
       const tokenId = tokenKey.slice(tokenKey.indexOf(':') + 1)
       const token = tokens[tokenId]
-      const cover = token?.display_uri
-        ? HashToURL(token.display_uri, 'CDN', { size: 'small' })
-        : token?.thumbnail_uri
-          ? HashToURL(token.thumbnail_uri, 'CDN', { size: 'small' })
-          : null
+      const cover = thumbnailOf(token, imgproxy)
 
       rows.push({
         key: `token:${tokenKey}`,
@@ -305,6 +302,7 @@ export default function NotificationsCenter() {
     tokenActivity,
     unreadTokens,
     tokens,
+    imgproxy,
   ])
 
   // Inbox: anything someone else wrote, newest first, so a new reply goes to

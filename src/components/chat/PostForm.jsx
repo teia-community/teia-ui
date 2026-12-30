@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { Button } from '@atoms/button'
 import { walletPreview } from '@utils/string'
 import { getMentionQuery } from '@utils/mentions'
+import { useObjktsByIds } from '@data/swr'
 import TokenEmbedPicker from '@atoms/token-embed-picker/TokenEmbedPicker'
 import TokenEmbedCard from '@atoms/token-embed-card/TokenEmbedCard'
 import MentionDropdown from '@atoms/mention-input/MentionDropdown'
@@ -20,6 +21,7 @@ export default function PostForm({
   const [internalSending, setInternalSending] = useState(false)
   const [mentionQuery, setMentionQuery] = useState(null)
   const [pendingEmbeds, setPendingEmbeds] = useState([])
+  const tokens = useObjktsByIds(pendingEmbeds.map((embed) => embed.tokenId))
   const textareaRef = useRef(null)
 
   const sending = externalSending || internalSending
@@ -90,6 +92,7 @@ export default function PostForm({
             <TokenEmbedCard
               key={embed.tokenId || i}
               embed={embed}
+              token={tokens[embed.tokenId]}
               onRemove={() =>
                 setPendingEmbeds((prev) => prev.filter((_, j) => j !== i))
               }

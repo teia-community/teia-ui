@@ -5,7 +5,7 @@ import { Button } from '@atoms/button'
 import { Loading } from '@atoms/loading'
 import { Identicon } from '@atoms/identicons'
 import { walletPreview } from '@utils/string'
-import { useUsers } from '@data/swr'
+import { useObjktsByIds, useUsers } from '@data/swr'
 import {
   useChannel,
   useChannelMessages,
@@ -26,6 +26,7 @@ import { useChatReadStore } from '@context/chatReadStore'
 import MessageBubble from '@components/chat/MessageBubble'
 import ChannelIntro from '@components/chat/ChannelIntro'
 import { introRepeatsFirstMessage } from '@utils/channel-intro.mjs'
+import { embedTokenIds } from '@utils/social-activity.mjs'
 import PostForm from '@components/chat/PostForm'
 import AccessBadge from './AccessBadge'
 import AddUserModal from './AddUserModal'
@@ -65,6 +66,7 @@ export default function ChannelView() {
   const address = useUserStore((st) => st.address)
   const { data: isAdmin } = useIsChannelAdmin(channelId, address)
   const { data: admins } = useChannelAdmins(channelId)
+  const tokens = useObjktsByIds(embedTokenIds(messages))
   const senderAddrs = messages?.map((m) => m.sender) ?? []
 
   const allMembers = useMemo(() => {
@@ -391,6 +393,7 @@ export default function ChannelView() {
                 parentMsg={parent}
                 parentAlias={parent ? users[parent.sender]?.alias : undefined}
                 profiles={{}}
+                tokens={tokens}
               />
             )
           })}

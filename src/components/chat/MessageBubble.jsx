@@ -22,6 +22,7 @@ export default function MessageBubble({
   parentMsg,
   parentAlias,
   profiles,
+  tokens,
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -155,7 +156,7 @@ export default function MessageBubble({
             <MentionText content={msg.content} profiles={profiles} />
             {msg.embeds?.map((embed, i) => (
               <div key={i} style={{ marginTop: 6 }}>
-                <TokenEmbedCard embed={embed} />
+                <TokenEmbedCard embed={embed} token={tokens?.[embed.tokenId]} />
               </div>
             ))}
           </div>

@@ -1,53 +1,25 @@
 import { Link } from 'react-router'
-import { HashToURL } from '@utils'
 import { walletPreview } from '@utils/string'
+import { thumbnailOf } from '@utils/token'
+import { useLocalSettings } from '@context/localSettingsStore'
 import styles from './index.module.scss'
 
-function getPreviewUri(embed) {
-  const mime = embed.mimeType || ''
-  if (mime.startsWith('image/')) {
-    return embed.artifactUri || embed.displayUri || embed.thumbnailUri
-  }
-  if (mime.startsWith('video/')) {
-    return embed.displayUri || embed.thumbnailUri
-  }
-  return embed.displayUri || embed.thumbnailUri || embed.artifactUri
-}
+/**
+ * An OBJKT linked in a message. `token` is that OBJKT from the indexer, for
+ * the small preview: messages only hold the address of the full file.
+ */
+export default function TokenEmbedCard({ embed, token, onRemove }) {
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
 
-export default function TokenEmbedCard({ embed, onRemove }) {
   if (!embed || embed.type !== 'token') return null
 
-  const mime = embed.mimeType || ''
-  const previewUri = getPreviewUri(embed)
   const href = `/objkt/${embed.tokenId}`
-
-  let media
-  if (mime.startsWith('video/') && embed.artifactUri) {
-    media = (
-      <video
-        src={HashToURL(embed.artifactUri)}
-        className={styles.media}
-        muted
-        loop
-        autoPlay
-        playsInline
-      />
-    )
-  } else if (mime === 'image/gif' && embed.artifactUri) {
-    media = (
-      <img src={HashToURL(embed.artifactUri)} alt="" className={styles.media} />
-    )
-  } else if (previewUri) {
-    media = (
-      <img
-        src={HashToURL(previewUri, 'CDN', { size: 'small' })}
-        alt=""
-        className={styles.media}
-      />
-    )
-  } else {
-    media = <div className={styles.placeholder}>#</div>
-  }
+  const thumb = thumbnailOf(token, imgproxy)
+  const media = thumb ? (
+    <img src={thumb} alt="" className={styles.media} loading="lazy" />
+  ) : (
+    <div className={styles.placeholder}>#</div>
+  )
 
   return (
     <div className={styles.card}>

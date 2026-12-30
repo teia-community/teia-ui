@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { searchTokensForEmbed } from '@data/api'
 import { tokenToEmbed } from '@data/messaging/token-search'
-import { HashToURL } from '@utils'
+import { thumbnailOf } from '@utils/token'
+import { useLocalSettings } from '@context/localSettingsStore'
 import styles from './index.module.scss'
 
 const MAX_EMBEDS = 4
 
 export default function TokenEmbedPicker({ onSelect, embedCount = 0 }) {
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState(null)
@@ -173,9 +175,7 @@ export default function TokenEmbedPicker({ onSelect, embedCount = 0 }) {
                     <div className={styles.section_label}>Tokens</div>
                   )}
                   {tokensToShow.map((token) => {
-                    const thumbUrl = token.display_uri
-                      ? HashToURL(token.display_uri, 'CDN', { size: 'small' })
-                      : ''
+                    const thumbUrl = thumbnailOf(token, imgproxy)
                     const artistName =
                       token.artist_profile?.name ||
                       token.artist_address?.slice(0, 8) + '...'
