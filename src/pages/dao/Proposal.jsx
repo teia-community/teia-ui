@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { bytesToString } from '@taquito/utils'
 import {
   PATH,
@@ -347,8 +347,8 @@ function ProposalVotesSummary({
   const requiredYesVotesForSupermajority = passesSupermajority
     ? 0
     : totalVotes === 0
-    ? voteScaling
-    : (negativeVotes * supermajority) / (1 - supermajority) - positiveVotes
+      ? voteScaling
+      : (negativeVotes * supermajority) / (1 - supermajority) - positiveVotes
 
   return (
     <div>

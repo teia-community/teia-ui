@@ -10,16 +10,26 @@ on:
       - 'src/**'
       - '.env'
       - 'index.html'
+      - 'docker/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+
+# One deploy at a time per branch, so an older build can't replace a newer one
+concurrency: docker-${{ github.ref }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Login to docker registry
-        uses: docker/login-action@v2
+        uses: docker/login-action@v3
         with:
           registry: ${{ secrets.REGISTRY_URL }}
           username: ${{ secrets.REGISTRY_USERNAME }}
@@ -29,20 +39,32 @@ jobs:
         with:
           string: ${{ github.repository_owner }}
       - name: Build and push
-        uses: docker/build-push-action@v4
+        uses: docker/build-push-action@v6
         with:
           push: true
           tags: ${{ secrets.REGISTRY_URL }}/${{ steps.repo_name.outputs.lowercase }}/teia-ui:${{ github.ref_name }}
           context: .
           file: ./docker/Dockerfile
       - name: Restart containers
+        env:
+          WEBHOOK_TOKEN: ${{ secrets.WEBHOOK_TOKEN }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         run: |
-          curl -X POST -H "Authorization: Bearer ${{ secrets.WEBHOOK_TOKEN }}" "${{ secrets.WEBHOOK_URL }}"
-      - name: Check deployed prod version
-        if: github.ref == 'refs/heads/main'
+          curl -sS --fail-with-body --retry 3 --retry-delay 10 --max-time 300 \
+            -X POST -H "Authorization: Bearer $WEBHOOK_TOKEN" "$WEBHOOK_URL"
+      - name: Check deployed version
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+        env:
+          URL: ${{ github.ref == 'refs/heads/main' && vars.WEBSITE_URL || vars.WEBSITE_PREVIEW_URL }}
+          # Cloudflare's Bot Fight Mode refuses GitHub's runners (403), so ask our own server directly
+          ORIGIN: ${{ vars.WEBSITE_ORIGIN }}
         run: |
-          sleep 10; curl -Is "${{ vars.WEBSITE_URL }}" | grep "x-teia-commit-hash: ${{ github.sha }}"
-      - name: Check deployed preview version
-        if: github.ref == 'refs/heads/develop'
-        run: |
-          sleep 10; curl -Is "${{ vars.WEBSITE_PREVIEW_URL }}" | grep "x-teia-commit-hash: ${{ github.sha }}"
+          # The new container needs a moment before it gets traffic: try for 3 minutes
+          for _ in $(seq 18); do
+            sleep 10
+            result=$(curl -sI ${ORIGIN:+--connect-to "::$ORIGIN:"} --max-time 10 -o /dev/null -w '%{http_code} %header{x-teia-commit-hash}' "$URL") || true
+            echo "$URL: $result"
+            if [ "$result" = "200 $GITHUB_SHA" ]; then exit 0; fi
+          done
+          echo "::error::$URL does not run $GITHUB_SHA after 3 minutes"
+          exit 1

@@ -7,6 +7,13 @@ export const BurnIcon = withIcon(
   16
 )
 
+export const CancelIcon = withIcon(
+  `
+<path d="M3.5 2.6 8 7.1l4.5-4.5.9.9L8.9 8l4.5 4.5-.9.9L8 8.9l-4.5 4.5-.9-.9L7.1 8 2.6 3.5Z"/>
+`,
+  16
+)
+
 export const GenerativeIcon = withIcon(`
   <circle cx="15" cy="15" r="14.25" fill="var(--text-color)" stroke="var(--background-color)"/>
   <path fill="var(--background-color)" d="m10.6 13.34-3.3 1.7v.06l3.3 1.7v.92h-.15l-4.24-2.3v-.7l4.24-2.3h.14v.92Zm6.18-3.98h1l-4.15 11.51h-1l4.15-11.5Zm2.85 3.06 4.24 2.3v.7l-4.24 2.3h-.14v-.92l3.3-1.7v-.06l-3.3-1.7v-.92h.14Z"/>

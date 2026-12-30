@@ -11,7 +11,7 @@ import {
   MichelsonMap,
 } from '@taquito/taquito'
 import { stringToBytes } from '@taquito/utils'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -38,6 +38,7 @@ import {
   createSwapCalls,
   packData,
 } from '@utils/swap'
+import { BACKUP_REMINDER } from '@utils/postMintSwap'
 import { useModalStore } from './modalStore'
 // import teiaSwapLambda from '@components/collab/lambdas/teiaMarketplaceSwap.json'
 import teiaCancelSwapLambda from '@components/collab/lambdas/teiaMarketplaceCancelSwap.json'
@@ -90,8 +91,13 @@ interface UserState {
   ) => OperationReturn
   /** Burn Token */
   burn: (objkt_id: string, amount: number) => OperationReturn
-  /** Reswap Token */
-  reswap: (nft: NFT, price: number, swap: Listing) => OperationReturn
+  /** Reswap Token. With an amount below what is left, the other editions go back to the wallet. */
+  reswap: (
+    nft: NFT,
+    price: number,
+    swap: Listing,
+    amount?: number
+  ) => OperationReturn
   /** Collect token */
   collect: (listing: {
     type: string
@@ -104,8 +110,10 @@ interface UserState {
   donate: (amount: number, destinationAddress: string) => OperationReturn
   /** Cancel Swap */
   cancel: (contract: string, swap_id: number) => OperationReturn
-  /** Cancel Swap from V1 */
-  cancelV1: (swapid: string) => OperationReturn
+  /** Cancel a listing on objkt.com */
+  cancelAsk: (contract: string, ask_id: string) => OperationReturn
+  /** Cancel swaps on the hicetnunc v1 marketplace, in one operation */
+  cancelV1: (swap_ids: string[]) => OperationReturn
   /** Retrieve account from localStorage (beacon mechanism) */
   setAccount: () => void
   /** Set the proxy address */
@@ -134,6 +142,42 @@ const normalize = (url: string) => String(url).replace(/\/$/, '')
 export const Tezos = new TezosToolkit(getRpc())
 const Packer = new MichelCodecPacker()
 
+// Version of the persisted user store. Bumping it logs everyone out and wipes
+// all wallet storage (see resetWalletStorage), e.g. after a Beacon/Taquito
+// upgrade changes the storage format or a stored session must not be trusted.
+const STORE_VERSION = 6
+
+/**
+ * Removes all Beacon and WalletConnect storage (keys, peers, accounts) when the
+ * persisted store is not at STORE_VERSION, so the wallet starts from scratch.
+ * Must run before the BeaconWallet below is created: the DAppClient reads its
+ * seed, peers and active account from storage once and keeps them in memory.
+ */
+const resetWalletStorage = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('user') ?? 'null')
+    if (stored?.version === STORE_VERSION) return
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('beacon:') || key.startsWith('wc@2:'))
+      .forEach((key) => localStorage.removeItem(key))
+  } catch (e) {
+    console.warn('Failed to reset wallet storage:', e)
+  }
+}
+
+resetWalletStorage()
+
+// A WalletConnect project ID only works on the origins registered for it, so
+// use it there only. Anywhere else (self-hosted instances, localhost) Beacon
+// falls back to its shared demo ID. See .env.
+const walletConnectProjectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID
+const walletConnectOrigins = (import.meta.env.VITE_WALLETCONNECT_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+const useWalletConnectProjectId =
+  !!walletConnectProjectId &&
+  walletConnectOrigins.includes(window.location.origin)
+
 const wallet = new BeaconWallet({
   name: 'teia.art',
   appUrl: 'https://teia.art',
@@ -143,6 +187,9 @@ const wallet = new BeaconWallet({
     type: NetworkType.MAINNET,
     rpcUrl: getRpc(), // shared read with Tezos init — can't drift
   },
+  ...(useWalletConnectProjectId
+    ? { walletConnectOptions: { projectId: walletConnectProjectId } }
+    : {}),
 })
 
 Tezos.setWalletProvider(wallet)
@@ -192,6 +239,16 @@ const applyAccount = async (
   return address
 }
 
+/** Resolves once the persisted store has loaded, including any async migration. */
+const waitForHydration = () =>
+  new Promise<void>((resolve) => {
+    if (useUserStore.persist.hasHydrated()) return resolve()
+    const unsubscribe = useUserStore.persist.onFinishHydration(() => {
+      unsubscribe()
+      resolve()
+    })
+  })
+
 // ---------------------------------------------------------------------------
 // Socials helper
 // ---------------------------------------------------------------------------
@@ -209,7 +266,7 @@ const buildSocialsMessage = (profile: Record<string, unknown>): string => {
 // Store
 // ---------------------------------------------------------------------------
 
-export const useUserStore = create<UserState>()(
+export const useUserStore = createWithEqualityFn<UserState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({
@@ -233,9 +290,16 @@ export const useUserStore = create<UserState>()(
             )
           }, 15000)
 
-          const op = await op_to_send.send(send_options)
-
-          clearTimeout(timeout)
+          let op
+          try {
+            op = await op_to_send.send(send_options)
+          } catch (e) {
+            showError(title, e)
+            // Callers must not carry on as if the operation went through
+            throw e
+          } finally {
+            clearTimeout(timeout)
+          }
 
           try {
             step(
@@ -246,6 +310,10 @@ export const useUserStore = create<UserState>()(
             // skippable
             useModalStore.setState({ confirm: true })
             const confirm = await op.confirmation()
+            const backupReminder =
+              confirm?.completed && ['Mint', 'Collect'].includes(title)
+                ? `\n\n----\n\n${BACKUP_REMINDER}`
+                : ''
 
             if (opOptions?.swapId != null) {
               // get token information
@@ -284,17 +352,17 @@ export const useUserStore = create<UserState>()(
 
               show(
                 confirm?.completed ? `${title} Successful` : `${title} Error`,
-                collect_message
+                collect_message + backupReminder
               )
             } else if (!(skipSuccessModal && confirm?.completed)) {
               show(
                 confirm?.completed ? `${title} Successful` : `${title} Error`,
-                `[see on tzkt.io](https://tzkt.io/${op.opHash})`
+                `[see on tzkt.io](https://tzkt.io/${op.opHash})${backupReminder}`
               )
             }
             return op.opHash
           } catch (e) {
-            showError('Transfer', e)
+            showError(title, e)
           }
         },
 
@@ -347,6 +415,10 @@ export const useUserStore = create<UserState>()(
         setAccount: async () => {
           // Tezos being defined is a proxy check for wallet readiness
           if (Tezos === undefined) return
+
+          // Header calls this on mount, before the store may have hydrated; an
+          // address set now could be overwritten by the stored state.
+          await waitForHydration()
 
           const current = await wallet.client.getActiveAccount()
 
@@ -514,7 +586,10 @@ export const useUserStore = create<UserState>()(
             if (['HEN_SWAP_V2', 'TEIA_SWAP'].includes(listing.type)) {
               const contract = await Tezos.wallet.at(listing.contract_address)
               batch = contract.methodsObject.collect(parseInt(listing.swap_id))
-            } else if (['OBJKT_ASK', 'OBJKT_ASK_V2'].includes(listing.type)) {
+            } else if (listing.type === 'OBJKT_ASK') {
+              const contract = await Tezos.wallet.at(listing.contract_address)
+              batch = contract.methodsObject.fulfill_ask(parseInt(listing.ask_id))
+            } else if (listing.type === 'OBJKT_ASK_V2') {
               const contract = await Tezos.wallet.at(listing.contract_address)
               batch = contract.methodsObject.fulfill_ask({ ask_id: parseInt(listing.ask_id) })
             } else if (['OBJKT_ASK_V3', 'OBJKT_ASK_V3_PRE', 'OBJKT_ASK_V3_2'].includes(listing.type)) {
@@ -526,9 +601,6 @@ export const useUserStore = create<UserState>()(
                 condition_extra: null,
                 referrers: MichelsonMap.fromLiteral({}),
               })
-            } else if (['VERSUM_SWAP'].includes(listing.type)) {
-              const contract = await Tezos.wallet.at(listing.contract_address)
-              batch = contract.methodsObject.collect_swap(['1', listing.swap_id])
             }
 
             const swapId = ['HEN_SWAP_V2', 'TEIA_SWAP'].includes(listing.type)
@@ -549,15 +621,25 @@ export const useUserStore = create<UserState>()(
           }
         },
 
-        cancelV1: async (swap_id) => {
-          return await Tezos.wallet
-            .at(MARKETPLACE_CONTRACT_V1)
-            .then((c) =>
-              c.methodsObject
-                .cancel_swap(parseFloat(swap_id))
-                .send({ amount: 0, storageLimit: 310 })
-            )
-            .catch((e) => e)
+        cancelV1: async (swap_ids) => {
+          const handleOp = get().handleOp
+          const showError = useModalStore.getState().showError
+          const step = useModalStore.getState().step
+
+          step('Cancel Swap', 'Waiting for wallet', true)
+
+          try {
+            const contract = await Tezos.wallet.at(MARKETPLACE_CONTRACT_V1)
+            const list: WalletParamsWithKind[] = swap_ids.map((swap_id) => ({
+              kind: OpKind.TRANSACTION,
+              ...contract.methodsObject
+                .cancel_swap(parseInt(swap_id))
+                .toTransferParams({ amount: 0, mutez: true, storageLimit: 310 }),
+            }))
+            return await handleOp(Tezos.wallet.batch(list), 'Cancel Swap')
+          } catch (e) {
+            showError('Cancel Swap', e)
+          }
         },
 
         cancel: async (contract_address, swap_id) => {
@@ -598,14 +680,35 @@ export const useUserStore = create<UserState>()(
           })
         },
 
-        reswap: async (nft, price, swap) => {
+        cancelAsk: async (contract_address, ask_id) => {
+          const handleOp = get().handleOp
+          const showError = useModalStore.getState().showError
+          const step = useModalStore.getState().step
+
+          step('Cancel Listing', 'Waiting for wallet', true)
+
+          try {
+            const contract = await Tezos.wallet.at(contract_address)
+            const batch = contract.methodsObject.retract_ask(parseInt(ask_id))
+            return await handleOp(batch, 'Cancel Listing', {
+              amount: 0,
+              storageLimit: 310,
+            })
+          } catch (e) {
+            showError('Cancel Listing', e)
+          }
+        },
+
+        reswap: async (nft, price, swap, amount = swap.amount_left) => {
           // TODO: this function currently does not take collab contracts into account
           const { proxyAddress, handleOp } = get()
           const step = useModalStore.getState().step
           const showError = useModalStore.getState().showError
           const show = useModalStore.getState().show
 
-          step('Reswapping', `reswapping ${nft.token_id} for ${price / 1e6}tz`, true)
+          const title = amount < swap.amount_left ? 'Cancel Swap' : 'Reswap'
+
+          step(title, `reswapping ${amount} ed. of ${nft.token_id} for ${price / 1e6}tz`, true)
 
           console.debug({ nft, price, swap })
 
@@ -640,7 +743,7 @@ export const useUserStore = create<UserState>()(
               MAIN_MARKETPLACE_CONTRACT,
               objkt_id,
               from,
-              swap.amount_left,
+              amount,
               price,
               nft.royalties_total / 1e3,
               creator,
@@ -651,9 +754,9 @@ export const useUserStore = create<UserState>()(
           console.debug(list)
 
           try {
-            return await handleOp(Tezos.wallet.batch(list), 'Reswap')
+            return await handleOp(Tezos.wallet.batch(list), title)
           } catch (e) {
-            showError('Reswap', e)
+            showError(title, e)
           }
         },
 
@@ -688,21 +791,10 @@ export const useUserStore = create<UserState>()(
       }),
       {
         name: 'user',
-        // Bump this version whenever a Beacon/Taquito upgrade changes the
-        // localStorage format. All persisted state is discarded and the user
-        // will be asked to reconnect — better than a broken unsync button.
-        version: 3,
-        migrate: async () => {
-          // clearActiveAccount is local-only and fast. Skipping disconnect() for
-          // the same reason as unsync: it tears down transports and can race with
-          // setAccount() or an early sync() call on the next page load.
-          try {
-            await wallet.client.clearActiveAccount()
-          } catch (e) {
-            console.warn('Migration: failed to clear Beacon account:', e)
-          }
-          return {} as UserState
-        },
+        version: STORE_VERSION,
+        // Discard all persisted state from older versions. The wallet side was
+        // already wiped by resetWalletStorage before the BeaconWallet started.
+        migrate: () => ({}) as UserState,
         storage: createJSONStorage(() => localStorage),
         onRehydrateStorage: () => (state) => {
           if (!state?.address) return

@@ -3,18 +3,75 @@ import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'
 import styles from '@style'
 import { Line } from '@atoms/line'
+import Tour, { TourLink } from '@components/tour'
+
+const FAQ_TOUR = [
+  {
+    target: 'faq-wallet',
+    text: 'Start here: click any question to open its answer. This one covers setting up a Tezos wallet and getting tez, including help from the Teia Fountain.',
+  },
+  {
+    target: 'faq-mint',
+    text: 'How to mint your first OBJKT, and the copyminting rules to follow.',
+  },
+  {
+    target: 'faq-profile',
+    text: 'Add a name, bio and picture so collectors know who you are.',
+  },
+  {
+    target: 'faq-swap',
+    text: 'Put your OBJKTs up for sale, or change their price.',
+  },
+  {
+    target: 'faq-burn',
+    text: 'Remove an OBJKT for good by sending it to the burn address. Burn before you re-mint a mistake.',
+  },
+  {
+    target: 'faq-resell',
+    text: 'Sell an OBJKT you collected from another artist. The artist gets their royalty.',
+  },
+  {
+    target: 'faq-copyright',
+    text: 'Attach copy and usage rights to your OBJKTs when you mint, so collectors can license your work.',
+  },
+  {
+    target: 'faq-backup',
+    text: 'Why the files of an OBJKT can go offline, and how to keep your own copy.',
+  },
+  {
+    target: 'faq-general',
+    text: 'More answers to common questions, in the Teia docs.',
+  },
+  {
+    target: 'faq-troubleshooting',
+    text: 'Stuck? The troubleshooting guide in the Teia docs covers common problems.',
+  },
+  {
+    target: 'faq-tools',
+    text: 'Tools made by the community, and other Tezos NFT marketplaces.',
+  },
+  {
+    target: 'faq-safety',
+    text: 'Keep your wallet safe. Never share your private key with anyone.',
+  },
+]
 
 export const FAQ = () => {
-  const Question = ({ text, answer }) => {
-    const [isOpen, setIsOpen] = useState(false) // State to manage visibility
+  const Question = ({ id, text, answer, tour }) => {
+    // State to manage visibility, a link to /faq#<id> opens its answer
+    const [isOpen, setIsOpen] = useState(
+      Boolean(id) && window.location.hash === `#${id}`
+    )
 
     const toggleAnswer = () => {
       setIsOpen(!isOpen) // Toggle the state
     }
 
     return (
-      <li className={styles.buttons}>
-        <Button onClick={toggleAnswer}>{text}</Button>
+      <li id={id} className={styles.buttons}>
+        <Button onClick={toggleAnswer} data-tour={tour}>
+          {text}
+        </Button>
         {isOpen && (
           <div
             className={styles.faq__answer}
@@ -26,14 +83,21 @@ export const FAQ = () => {
   }
 
   return (
-    <Page title="faq" large>
+    <Page
+      title="faq"
+      description="Getting started with the Teia community: answers to common questions about wallets, minting, collecting and selling art on Teia."
+      large
+    >
+      <Tour name="faq" steps={FAQ_TOUR} />
       <div className={styles.faq__outer__container}>
         <h1 className={styles.faq__title}>
-          Getting Started with the TEIA Community
+          Getting Started with the TEIA Community{' '}
+          <TourLink name="faq" title="How this page works" />
         </h1>
         <ul className={styles.faq__container}>
           <Question
             text="How do I Make a Wallet?"
+            tour="faq-wallet"
             answer={`
 <div class="markdown-body">
   <br />
@@ -91,6 +155,7 @@ export const FAQ = () => {
           />
           <Question
             text="How do I Mint?"
+            tour="faq-mint"
             answer={`
 <div class="markdown-body">
   <br />
@@ -173,6 +238,7 @@ export const FAQ = () => {
           />
           <Question
             text="How do I Edit My Profile?"
+            tour="faq-profile"
             answer={`
 <div class="markdown-body">
   <br />
@@ -192,7 +258,7 @@ export const FAQ = () => {
   <br />
   <p>Add a username, description, and choose an image for your profile pic. The profile pic may take a few moments to show up. Because it shows with a circular crop, you may have to adjust your initial picture and add it again.</p>
   <br />
-  <p><strong>IMPORTANT</strong> <em>When configuring your username, please don't use any special characters or spaces. It's also case-sensitive, so we recommend ALL LOWERCASE.</em></p>
+  <p><strong>IMPORTANT</strong> <em>When configuring your username, please don't use any special characters. It's also case-sensitive, so we recommend ALL LOWERCASE.</em></p>
   <br />
   <p><img src="https://user-images.githubusercontent.com/6487972/222891328-88b309e9-d814-4d9a-8253-1f1f3a3fc3a9.jpg" alt="profile page - fields highlighted"></p>
   <br />
@@ -205,6 +271,7 @@ export const FAQ = () => {
           />
           <Question
             text="How do I Add/Change the Price of My OBJKT?"
+            tour="faq-swap"
             answer={`
 <div class="markdown-body">
   <br />
@@ -255,6 +322,7 @@ export const FAQ = () => {
           />
           <Question
             text="How do I Burn My OBJKT?"
+            tour="faq-burn"
             answer={`
 <div class="markdown-body">
   <br />
@@ -290,6 +358,7 @@ export const FAQ = () => {
           />
           <Question
             text="How do I Resell an OBJKT?"
+            tour="faq-resell"
             answer={`
 <div class="markdown-body">
   <br />
@@ -331,6 +400,7 @@ export const FAQ = () => {
           />
           <Question
             text="How Do I Get Started With Selling Copy and Usage Rights With TEIA?"
+            tour="faq-copyright"
             answer={`
 <div class="markdown-body">
   <br />
@@ -359,6 +429,29 @@ export const FAQ = () => {
 </div>
 `}
           />
+          <Question
+            id="backup"
+            text="How Do I Keep My Art Online?"
+            tour="faq-backup"
+            answer={`
+<div class="markdown-body">
+  <br />
+  <h2>Why Art Can Disappear</h2>
+  <p>Your OBJKT is on the Tezos blockchain, but its files (the artwork, cover and metadata) are usually on IPFS, a network of computers that share files. A file only stays online while at least one of them keeps hosting it. This is called "pinning".</p>
+  <br />
+  <p>If nobody pins a file anymore, it goes offline. The token still exists, but it points to nothing. You may not notice at first, because marketplaces can keep showing their own cached copy for a while. Teia can't promise to host every file forever, so keep a copy of what matters to you, whether you made it or collected it.</p>
+  <br />
+  <h3>What You Can Do</h3>
+  <ul>
+    <li><strong>Artists: keep your original files</strong>, exactly as you uploaded them, in more than one place.</li>
+    <li><strong>Pin your OBJKTs yourself.</strong> <a href="https://porcupin.xyz/" target="_blank" rel="noopener noreferrer" style="text-decoration: underline">Porcupin</a> is a free, open source app that watches your wallets and pins the files of the tokens you created and collected. It runs on Windows, macOS, Linux, a server or a Raspberry Pi. It is not made or run by Teia.</li>
+    <li><strong>Or pin files one by one</strong> with your own IPFS node or a pinning service. The Info tab of every OBJKT links to its file and metadata on IPFS.</li>
+  </ul>
+  <br />
+  <p><strong>Good to know:</strong> your own node only helps others while it is switched on and online. When it is off you still have your copy, but nobody can load it from you.</p>
+</div>
+`}
+          />
         </ul>
       </div>
       <br />
@@ -368,18 +461,21 @@ export const FAQ = () => {
         <ul className={styles.faq__container}>
           <Question
             text="General FAQ"
+            tour="faq-general"
             answer={`
 <p>For general questions, check out the <a href="https://github.com/teia-community/teia-docs/wiki/General-FAQs" target="_blank" rel="noopener noreferrer">General FAQ</a> page.</p>
 `}
           />
           <Question
             text="Troubleshooting"
+            tour="faq-troubleshooting"
             answer={`
 <p>If you're having issues, visit the <a href="https://github.com/teia-community/teia-docs/wiki/Troubleshooting" target="_blank" rel="noopener noreferrer">Troubleshooting Guide</a>.</p>
 `}
           />
           <Question
             text="Useful Tools"
+            tour="faq-tools"
             answer={`
 <p>Explore tools created by the community:</p>
 <ul>
@@ -390,6 +486,7 @@ export const FAQ = () => {
           />
           <Question
             text="User Safety"
+            tour="faq-safety"
             answer={`
 <p>Stay safe by following these tips:</p>
 <ul>

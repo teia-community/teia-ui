@@ -75,15 +75,10 @@
 }
 
 .menu_label {
-  font-size: 20px;
   margin-bottom: 0.2em;
 
   &:hover {
     text-decoration: underline;
-  }
-
-  @include respond-to('desktop') {
-    font-size: 24px;
   }
 }
 
@@ -96,10 +91,6 @@
   font-size: 13px;
   line-height: 1.5;
   margin-bottom: 0.3em;
-}
-
-.disabled {
-  color: var(--gray-30);
 }
 
 .state_buttons {

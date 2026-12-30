@@ -59,6 +59,7 @@
 .text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -83,7 +84,16 @@
   color: var(--secondary-color);
 }
 
+// Role emoji + author, kept together so .meta's 16px gap doesn't split them.
+.author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .author_link {
+  min-width: 0;
   font-weight: 500;
   color: var(--secondary-color);
   text-decoration: none;

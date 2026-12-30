@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import classNames from 'classnames'
 import get from 'lodash/get'
 import { PATH } from '@constants'
@@ -18,6 +18,7 @@ import SigningUI from '@components/collab/sign/SigningUI'
 import SigningSummary from '@components/collab/show/SigningSummary'
 import CheapestButton from './CheapestButton'
 import CollabIssuerInfo from '@components/collab/show/CollabIssuerInfo'
+import CollabShares from '@components/collab/show/CollabShares'
 import Editions from './Editions'
 /**
  * @param {Object} itemInfoOptions
@@ -62,8 +63,11 @@ const ItemInfo = ({ nft }) => {
 
   const restricted = walletBlockMap.get(nft.artist_address) === 1
 
+  // Versum paused its marketplace, its listings can't be collected anymore
   const cheapestListing = nft.listings.find(
-    (listing) => walletBlockMap.get(listing.seller_address) !== 1
+    (listing) =>
+      walletBlockMap.get(listing.seller_address) !== 1 &&
+      listing.type !== 'VERSUM_SWAP'
   )
 
   // Check collab status
@@ -93,7 +97,8 @@ const ItemInfo = ({ nft }) => {
 
   const signStatusStyles = classNames(
     collabStyles.flexBetween,
-    collabStyles.alignStart
+    collabStyles.alignStart,
+    collabStyles.mb1
   )
   return (
     <>
@@ -148,7 +153,7 @@ const ItemInfo = ({ nft }) => {
               </Button>
             )}
             {isCollab && (
-              <div className={collabStyles.relative}>
+              <div>
                 <div className={styles.collab_verification_title}>
                   <span className={styles.collab_verification_symbol}>
                     {verifiedSymbol}
@@ -168,6 +173,7 @@ const ItemInfo = ({ nft }) => {
                         <Secondary>close</Secondary>
                       </Button>
                     </div>
+                    <CollabShares shareholders={shareholders} />
                   </div>
                 )}
               </div>

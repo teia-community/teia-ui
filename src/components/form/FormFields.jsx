@@ -4,10 +4,11 @@ import Select from '@atoms/select/Base'
 import styles from '@style'
 import { memo, useState, useRef } from 'react'
 import { Upload } from '@components/upload/index'
-import { AudioVisualizer } from 'react-audio-visualize'
+import { AudioVisualizer } from './AudioVisualizer'
 import {
   ALLOWED_FILETYPES_LABEL,
   ALLOWED_COVER_FILETYPES_LABEL,
+  ALLOWED_COVER_MIMETYPES,
   AUDIO_MIME_TYPES,
 } from '@constants'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -19,6 +20,7 @@ import MetadataOverlay, {
 } from './AudioCoverMetadataOverlay'
 import { useUserStore } from '@context/userStore'
 import { shallow } from 'zustand/shallow'
+import { TagInput } from '@components/tag-input'
 
 const FieldError = memo(({ error, text }) => {
   const classes = classNames({
@@ -50,7 +52,8 @@ export const FormFields = ({ value, field, error, register, control }) => {
 
   switch (field.type) {
     case 'text':
-    case 'number':
+    case 'number': {
+      const { onChange, ...registered } = register(name, field.rules)
       return (
         <Input
           className={styles.field}
@@ -59,11 +62,31 @@ export const FormFields = ({ value, field, error, register, control }) => {
           label={field.label}
           defaultValue={field.defaultValue}
           placeholder={field.placeholder}
-          {...register(name, field.rules)}
+          {...registered}
+          onChange={(_, e) => onChange(e)}
         >
           <Line />
           {error && <FieldError text error={error.message} />}
         </Input>
+      )
+    }
+    case 'tags':
+      return (
+        <Controller
+          control={control}
+          defaultValue={field.defaultValue}
+          name={name}
+          render={({ field: { onChange, value } }) => (
+            <TagInput
+              className={styles.field}
+              label={field.label}
+              placeholder={field.placeholder}
+              text={watch('description')}
+              value={value}
+              onChange={onChange}
+            />
+          )}
+        />
       )
     case 'textarea':
       return (
@@ -290,6 +313,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
                   placeHolder={value ? value?.file?.name : field.placeHolder}
                   className={styles.field}
                   onChange={onChange}
+                  allowedTypes={ALLOWED_COVER_MIMETYPES}
                   allowedTypesLabel={ALLOWED_COVER_FILETYPES_LABEL}
                 >
                   {error && <FieldError error={error.message} />}

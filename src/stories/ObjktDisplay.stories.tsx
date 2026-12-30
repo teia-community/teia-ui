@@ -2,7 +2,7 @@ import { FeedItem } from '@components/feed-item/index'
 import { ItemInfo } from '@components/item-info'
 import { RenderMediaType } from '@components/media-types'
 import { fetchObjktDetails } from '@data/api'
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 const meta: Meta<typeof RenderMediaType> = {
   title: 'Components/RenderMediaType',

@@ -1,6 +1,7 @@
 import useSWR from 'swr'
 import useSWRInfinite from 'swr/infinite'
 import axios from 'axios'
+import uniqBy from 'lodash/uniqBy'
 import { gql, request } from 'graphql-request'
 import { bytesToString } from '@taquito/utils'
 import {
@@ -9,7 +10,6 @@ import {
   COPYRIGHT_CONTRACT,
   DAO_TREASURY_CONTRACT,
   HEN_CONTRACT_FA2,
-  TEIA_MULTISIG_BLOG_TAG,
   BAKING_BAD_BAKERS_API,
 } from '@constants'
 import {
@@ -18,13 +18,11 @@ import {
   BaseTokenFieldsFragment,
   fetchGraphQL,
 } from '@data/api'
-import laggy from '@utils/swr-laggy-middleware'
-import { useModerators } from '@data/roles'
-import {
-  ACTIVITY_EVENT_TYPES,
-  MINT_TYPES,
-  TEIA_LISTING_TYPES,
-} from '@utils/activity'
+import { userActivityConds, globalActivityConds } from '@utils/activity'
+import { donationQuery } from '@data/donation-activity'
+
+// SWR 2 passes an array key to the fetcher as one argument (v1 spread it)
+const getTzktDataByKey = ([query, parameters]) => getTzktData(query, parameters)
 
 function reorderBigmapData(data, subKey, decode = false) {
   const bigmapData = data ? {} : undefined
@@ -58,7 +56,7 @@ export function useAccountDelegate(address) {
     address ? `/v1/accounts/${address}` : null,
     getTzktData
   )
-  return [data ? data.delegate ?? null : undefined, mutate]
+  return [data ? (data.delegate ?? null) : undefined, mutate]
 }
 
 /**
@@ -93,7 +91,7 @@ export function useBakersCount(active = true) {
   const parameters = active ? { active: true } : {}
   const { data, mutate } = useSWR(
     ['/v1/delegates/count', parameters],
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data ? parseInt(data) : 0, mutate]
@@ -111,7 +109,10 @@ export function useBakers(limit = 25, offset = 0) {
     limit,
     offset,
   }
-  const { data, mutate } = useSWR(['/v1/delegates', parameters], getTzktData)
+  const { data, mutate } = useSWR(
+    ['/v1/delegates', parameters],
+    getTzktDataByKey
+  )
 
   return [data, mutate]
 }
@@ -125,7 +126,10 @@ export function useAllDelegates() {
     select: 'address,bakingPower,numDelegators',
     limit: 10000,
   }
-  const { data, mutate } = useSWR(['/v1/delegates', parameters], getTzktData)
+  const { data, mutate } = useSWR(
+    ['/v1/delegates', parameters],
+    getTzktDataByKey
+  )
 
   return [data, mutate]
 }
@@ -174,7 +178,7 @@ export function useBakerDelegators(address, limit = 25, offset = 0) {
   }
   const { data, mutate } = useSWR(
     address ? ['/v1/accounts', parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data, mutate]
@@ -189,7 +193,7 @@ export function useDaoTokenBalance(address) {
   }
   const { data, mutate } = useSWR(
     address ? [`/v1/tokens/balances`, parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data?.[0] ? parseInt(data[0]) / DAO_TOKEN_DECIMALS : 0, mutate]
@@ -214,7 +218,7 @@ export function useDaoGovernanceParameters(daoStorage) {
     daoStorage?.governance_parameters
       ? [`/v1/bigmaps/${daoStorage.governance_parameters}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -230,7 +234,7 @@ export function useDaoProposals(daoStorage) {
     daoStorage?.proposals
       ? [`/v1/bigmaps/${daoStorage.proposals}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -268,7 +272,7 @@ export function useDaoUserVotes(address, daoStorage) {
     address && daoStorage?.token_votes
       ? [`/v1/bigmaps/${daoStorage.token_votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -285,7 +289,7 @@ export function useDaoCommunityVotes(community, daoStorage) {
     community && daoStorage?.representatives_votes
       ? [`/v1/bigmaps/${daoStorage.representatives_votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -302,7 +306,7 @@ export function useAliases(addresses) {
   }
   const { data, mutate } = useSWR(
     addresses?.length > 0 ? [`/v1/bigmaps/3919/keys`, parameters] : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, undefined, true), mutate]
@@ -389,7 +393,7 @@ export function useDaoMemberCount(minTokens) {
   }
   const { data, mutate } = useSWR(
     ['/v1/tokens/balances/count', parameters],
-    getTzktData
+    getTzktDataByKey
   )
 
   return [data ? parseInt(data) : 0, mutate]
@@ -405,7 +409,7 @@ export function usePolls(pollsStorage) {
     pollsStorage?.polls
       ? [`/v1/bigmaps/${pollsStorage.polls}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data), mutate]
@@ -422,7 +426,7 @@ export function useUserPollVotes(address, pollsStorage) {
     address && pollsStorage?.votes
       ? [`/v1/bigmaps/${pollsStorage.votes}/keys`, parameters]
       : null,
-    getTzktData
+    getTzktDataByKey
   )
 
   return [reorderBigmapData(data, 'nat'), mutate]
@@ -447,7 +451,7 @@ export function usePollsUsersAliases(userAddress, polls) {
 export function useObjkt(id) {
   const { data, mutate } = useSWR(
     id ? ['/poll/objkt/', id] : null,
-    async (_, id) => fetchObjktDetails(id),
+    async ([_, id]) => fetchObjktDetails(id),
     {
       revalidateIfStale: false,
       revalidateOnFocus: false,
@@ -876,13 +880,20 @@ export async function fetchAgreementText() {
   }
 }
 
-export function useDaoTokenHolders(limit = 10) {
-  const { data, mutate, error } = useSWR(
-    [`/dao/token-holders/${limit}`, limit],
-    async () => {
+export function useDaoTokenHolders(pageSize = 10) {
+  const getKey = (pageIndex, previousPageData) => {
+    if (previousPageData && previousPageData.length < pageSize) return null
+    return ['/dao/token-holders', pageSize, pageIndex]
+  }
+
+  const { data, error, size, setSize, isValidating } = useSWRInfinite(
+    getKey,
+    async ([_ns, limit, pageIndex]) => {
       const url = `${
         import.meta.env.VITE_TZKT_API
-      }/v1/tokens/balances?token.contract.eq=${DAO_TOKEN_CONTRACT}&token.tokenId.eq=0&sort.desc=balance&limit=${limit}`
+      }/v1/tokens/balances?token.contract.eq=${DAO_TOKEN_CONTRACT}&token.tokenId.eq=0&account.ne=${DAO_TREASURY_CONTRACT}&balance.gt=0&sort.desc=balance&select=account,balance,transfersCount&limit=${limit}&offset=${
+        pageIndex * limit
+      }`
 
       try {
         const res = await fetch(url)
@@ -894,21 +905,24 @@ export function useDaoTokenHolders(limit = 10) {
           alias: holder.account.alias,
           balance: parseInt(holder.balance) / DAO_TOKEN_DECIMALS,
           transfersCount: holder.transfersCount,
-          firstTime: holder.firstTime,
-          lastTime: holder.lastTime,
         }))
       } catch (err) {
         console.error('Failed to fetch token holders:', err)
         throw err
       }
     },
-    {
-      revalidateIfStale: false,
-      revalidateOnFocus: false,
-    }
+    { revalidateFirstPage: false, revalidateOnFocus: false }
   )
 
-  return { data, mutate, error, isLoading: !data && !error }
+  return {
+    holders: data ? data.flat() : [],
+    error,
+    isLoading: !data && !error,
+    isLoadingMore:
+      isValidating && data && typeof data[size - 1] === 'undefined',
+    isReachingEnd: error || (data && data[data.length - 1]?.length < pageSize),
+    loadMore: () => setSize(size + 1),
+  }
 }
 
 export function useFountainDonations(contractAddress, limit = 10000) {
@@ -940,33 +954,86 @@ export function useFountainDonations(contractAddress, limit = 10000) {
   return { data, mutate, error, isLoading: !data && !error }
 }
 
+/** Plenty for a contract whose donations number in the dozens. */
+const DONATION_PAGE_SIZE = 1000
+const DONATION_MAX_PAGES = 20
+
+/**
+ * Every transfer that counts as a donation to one contract, using the same
+ * query the donations timeline uses so the two can never disagree about what
+ * a donation is.
+ */
+async function fetchDonationTransfers(contract, excludeAddresses = []) {
+  const excluded = new Set(excludeAddresses)
+  const rows = []
+
+  for (let page = 0; page < DONATION_MAX_PAGES; page += 1) {
+    const url = donationQuery(contract)
+    url.searchParams.set('sort.desc', 'id')
+    url.searchParams.set('limit', String(DONATION_PAGE_SIZE))
+    url.searchParams.set('select', 'sender,amount,timestamp')
+    if (page > 0) {
+      url.searchParams.set('offset', String(page * DONATION_PAGE_SIZE))
+    }
+
+    const res = await fetch(url.toString())
+    if (!res.ok) throw new Error(`TzKT error: ${res.status}`)
+    const batch = await res.json()
+    rows.push(...batch)
+    if (batch.length < DONATION_PAGE_SIZE) break
+  }
+
+  // The query already drops contracts and the payout wallets; this honours
+  // whatever extra exclusions the caller asked for.
+  return rows.filter((row) => {
+    const address = row.sender?.address
+    return Boolean(address) && !excluded.has(address)
+  })
+}
+
+/**
+ * Who has given the most to the DAO treasury, totalled from the chain.
+ *
+ * This used to come from a separate donations service, which stopped sending
+ * CORS headers and took the page down with it. The same answer is two hundred
+ * milliseconds away in the indexer, and the fountain list has always been
+ * built this way, so there is no service left to go quiet.
+ */
 export function useTopDonors(excludeAddresses = []) {
   const { data, mutate, error } = useSWR(
     [`/top-donators`, excludeAddresses.join(',')],
     async () => {
-      // Fetch all donors
-      const url = `${
-        import.meta.env.VITE_TEIA_DONATION_API
-      }/top-donators?limit=1000`
+      const rows = await fetchDonationTransfers(
+        DAO_TREASURY_CONTRACT,
+        excludeAddresses
+      )
 
-      try {
-        const res = await fetch(url)
-        if (!res.ok)
-          throw new Error(`Top donators API error: ${res.statusText}`)
-        const result = await res.json()
-
-        // Filter out excluded addresses & KT1 addresses
-        const excludeSet = new Set(excludeAddresses)
-        return result.donators.filter((donor) => {
-          const address = donor.donator_address
-          if (address?.startsWith('KT1')) return false
-          if (excludeSet.has(address)) return false
-          return true
-        })
-      } catch (err) {
-        console.error('Failed to fetch top donators:', err)
-        throw err
+      const byDonor = new Map()
+      for (const row of rows) {
+        const address = row.sender?.address
+        if (!address) continue
+        const donor = byDonor.get(address) || {
+          donator_address: address,
+          donator_alias: row.sender.alias || null,
+          total_donated_tez: 0,
+          transaction_count: 0,
+          first_donation: row.timestamp,
+          last_donation: row.timestamp,
+        }
+        donor.total_donated_tez += row.amount / 1000000
+        donor.transaction_count += 1
+        if (row.timestamp < donor.first_donation) {
+          donor.first_donation = row.timestamp
+        }
+        if (row.timestamp > donor.last_donation) {
+          donor.last_donation = row.timestamp
+        }
+        byDonor.set(address, donor)
       }
+
+      return [...byDonor.values()].sort(
+        (a, b) => b.total_donated_tez - a.total_donated_tez
+      )
     },
     {
       revalidateIfStale: false,
@@ -977,110 +1044,6 @@ export function useTopDonors(excludeAddresses = []) {
   return { data, mutate, error, isLoading: !data && !error }
 }
 
-const TEXT_POSTS_QUERY = gql`
-  ${BaseTokenFieldsFragment}
-  query TextPosts($limit: Int!) {
-    tokens(
-      where: {
-        _or: [
-          { mime_type: { _eq: "text/plain" } }
-          { mime_type: { _eq: "text/markdown" } }
-        ]
-        editions: { _gt: 0 }
-        metadata_status: { _eq: "processed" }
-        fa2_address: { _eq: "${HEN_CONTRACT_FA2}" }
-      }
-      order_by: { minted_at: desc }
-      limit: $limit
-    ) {
-      ...baseTokenFields
-    }
-  }
-`
-
-export function useTextPosts(limit = 100) {
-  return useSWR(
-    ['text-community'],
-    () =>
-      request(import.meta.env.VITE_TEIA_GRAPHQL_API, TEXT_POSTS_QUERY, {
-        limit,
-      }),
-    {
-      revalidateIfStale: false,
-      revalidateOnFocus: false,
-      use: [laggy],
-    }
-  )
-}
-
-const TEXT_POSTS_BY_ARTIST_QUERY = gql`
-  ${BaseTokenFieldsFragment}
-  query TextPostsByArtist($address: String!) {
-    tokens(
-      where: {
-        artist_address: { _eq: $address }
-        _or: [
-          { mime_type: { _eq: "text/plain" } }
-          { mime_type: { _eq: "text/markdown" } }
-        ]
-        editions: { _gt: 0 }
-        metadata_status: { _eq: "processed" }
-        fa2_address: { _eq: "${HEN_CONTRACT_FA2}" }
-      }
-      order_by: { minted_at: desc }
-    ) {
-      ...baseTokenFields
-      listings(where: { status: { _eq: "active" } }, order_by: { price: asc }) {
-        seller_address
-      }
-      holdings(where: { amount: { _gt: "0" } }) {
-        holder_address
-        amount
-      }
-    }
-  }
-`
-
-export function useTextPostsByArtist(address) {
-  return useSWR(
-    address ? ['text-posts-by-artist', address] : null,
-    () =>
-      request(
-        import.meta.env.VITE_TEIA_GRAPHQL_API,
-        TEXT_POSTS_BY_ARTIST_QUERY,
-        { address }
-      ),
-    {
-      revalidateIfStale: false,
-      revalidateOnFocus: false,
-      use: [laggy],
-    }
-  )
-}
-
-const OFFICIAL_TEXT_POSTS_QUERY = gql`
-  ${BaseTokenFieldsFragment}
-  query OfficialTextPosts($addresses: [String!], $tag: String!, $limit: Int!) {
-    tokens(
-      where: {
-        artist_address: { _in: $addresses }
-        tags: { tag: { _eq: $tag } }
-        _or: [
-          { mime_type: { _eq: "text/plain" } }
-          { mime_type: { _eq: "text/markdown" } }
-        ]
-        editions: { _gt: 0 }
-        metadata_status: { _eq: "processed" }
-        fa2_address: { _eq: "${HEN_CONTRACT_FA2}" }
-      }
-      order_by: { minted_at: desc }
-      limit: $limit
-    ) {
-      ...baseTokenFields
-    }
-  }
-`
-
 export function useMultisigAddresses() {
   const { data } = useSWR(
     `/v1/contracts/${DAO_TREASURY_CONTRACT}/storage?path=users`,
@@ -1090,78 +1053,176 @@ export function useMultisigAddresses() {
   return data || []
 }
 
-export function useOfficialTextPosts(limit = 100) {
-  const multisigAddresses = useMultisigAddresses()
-  const { data: moderators } = useModerators()
-  const addresses = [...new Set([...multisigAddresses, ...(moderators || [])])]
-  return useSWR(
-    addresses.length > 0 ? ['text-official', addresses] : null,
-    () =>
-      request(
-        import.meta.env.VITE_TEIA_GRAPHQL_API,
-        OFFICIAL_TEXT_POSTS_QUERY,
-        {
-          addresses,
-          tag: TEIA_MULTISIG_BLOG_TAG,
-          limit,
-        }
-      ),
-    {
-      revalidateIfStale: false,
-      revalidateOnFocus: false,
-      use: [laggy],
+/** Used by every activity feed query. */
+const ActivityEventFieldsFragment = gql`
+  fragment activityEventFields on events {
+    id
+    timestamp
+    ophash
+    implements
+    type
+    price
+    amount
+    editions
+    seller_address
+    seller_profile {
+      name
     }
-  )
-}
+    buyer_address
+    buyer_profile {
+      name
+    }
+    from_address
+    from_profile {
+      name
+    }
+    to_address
+    to_profile {
+      name
+    }
+    token {
+      token_id
+      fa2_address
+      name
+      display_uri
+      thumbnail_uri
+      mime_type
+      teia_meta {
+        preview_uri
+      }
+      artist_address
+      artist_profile {
+        name
+      }
+    }
+  }
+`
 
 const USER_ACTIVITY_QUERY = gql`
-  query UserActivity(
-    $address: String!
-    $types: [String!]!
-    $mintTypes: [String!]!
+  ${ActivityEventFieldsFragment}
+  query UserActivity($conds: [events_bool_exp!]!, $limit: Int!, $offset: Int!) {
+    events(
+      # One condition per event kind (see userActivityConds): the active
+      # filter chips are pushed into the query so pages stay full.
+      where: { _or: $conds }
+      order_by: [{ level: desc }, { opid: desc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      ...activityEventFields
+    }
+  }
+`
+
+const ACTIVITY_PAGE_SIZE = 50
+
+/**
+ * Paginated activity feed (sales, purchases, listings, transfers, mints) for a
+ * single address, newest first. Uses SWR infinite for "load more" paging.
+ * Note: events are pre-filtered to the relevant types here; category resolution
+ * and chip filtering happen client-side in the Activity tab.
+ */
+export function useUserActivity(address, activeTypes = []) {
+  const filterKey = activeTypes.length
+    ? [...activeTypes].sort().join(',')
+    : 'all'
+  const conds = userActivityConds(address, activeTypes)
+
+  const getKey = (pageIndex, previousPageData) => {
+    if (!address) return null
+    if (previousPageData && previousPageData.length === 0) return null
+    return ['user-activity', address, filterKey, pageIndex]
+  }
+
+  const { data, error, size, setSize, isValidating } = useSWRInfinite(
+    getKey,
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _addr, _filters, pageIndex]) => {
+      const res = await request(
+        import.meta.env.VITE_TEIA_GRAPHQL_API,
+        USER_ACTIVITY_QUERY,
+        {
+          conds,
+          limit: ACTIVITY_PAGE_SIZE,
+          offset: pageIndex * ACTIVITY_PAGE_SIZE,
+        }
+      )
+      return res.events || []
+    },
+    { revalidateFirstPage: false, revalidateOnFocus: false }
+  )
+
+  const events = data ? data.flat() : []
+  const isLoadingInitial = !data && !error
+  const isLoadingMore =
+    isValidating && data && typeof data[size - 1] === 'undefined'
+  const isReachingEnd =
+    error || (data && data[data.length - 1]?.length < ACTIVITY_PAGE_SIZE)
+
+  return {
+    events,
+    error,
+    isLoadingInitial,
+    isLoadingMore,
+    isReachingEnd,
+    loadMore: () => setSize(size + 1),
+  }
+}
+
+const TOKEN_HISTORY_QUERY = gql`
+  query TokenHistory(
+    $fa2_address: String!
+    $token_id: String!
     $limit: Int!
     $offset: Int!
   ) {
     events(
       where: {
+        fa2_address: { _eq: $fa2_address }
+        token_id: { _eq: $token_id }
         _or: [
+          { implements: { _eq: "SALE" } }
           {
-            # Trades, listings and transfers the user is a direct party to.
-            _and: [
-              {
-                _or: [
-                  { seller_address: { _eq: $address } }
-                  { buyer_address: { _eq: $address } }
-                  { from_address: { _eq: $address } }
-                  { to_address: { _eq: $address } }
-                ]
-              }
-              {
-                _or: [
-                  { implements: { _eq: "SALE" } }
-                  { type: { _in: $types } }
-                ]
-              }
-            ]
+            type: {
+              _in: [
+                "HEN_MINT"
+                "TEIA_SWAP"
+                "HEN_SWAP"
+                "HEN_SWAP_V2"
+                "VERSUM_SWAP"
+                "OBJKT_ASK"
+                "OBJKT_ASK_V2"
+                "OBJKT_ASK_V3"
+                "OBJKT_ASK_V3_PRE"
+                "OBJKT_ASK_V3_2"
+                "TEIA_CANCEL_SWAP"
+                "HEN_CANCEL_SWAP"
+                "HEN_CANCEL_SWAP_V2"
+                "VERSUM_CANCEL_SWAP"
+                "OBJKT_RETRACT_ASK"
+                "OBJKT_RETRACT_ASK_V2"
+                "OBJKT_RETRACT_ASK_V3"
+                "OBJKT_RETRACT_ASK_V3_PRE"
+                "OBJKT_RETRACT_ASK_V3_2"
+              ]
+            }
           }
+          # transfers in and out of the marketplaces are not shown
           {
-            # Mints — the user is identified by artist_address, not by any of
-            # the trade/transfer address fields (which are null on a mint).
-            _and: [
-              { artist_address: { _eq: $address } }
-              { type: { _in: $mintTypes } }
-            ]
+            type: { _eq: "FA2_TRANSFER" }
+            from_address: { _nlike: "KT1%" }
+            to_address: { _nlike: "KT1%" }
           }
         ]
       }
-      order_by: [{ level: desc }, { opid: desc }]
+      order_by: [{ level: desc }, { opid: desc }, { id: desc }]
       limit: $limit
       offset: $offset
     ) {
-      id
       timestamp
-      ophash
       implements
+      ophash
+      id
       type
       price
       amount
@@ -1182,48 +1243,97 @@ const USER_ACTIVITY_QUERY = gql`
       to_profile {
         name
       }
-      token {
-        token_id
-        fa2_address
-        name
-        display_uri
-        thumbnail_uri
-        mime_type
-        artist_address
-        artist_profile {
-          name
-        }
-      }
     }
   }
 `
 
-const ACTIVITY_PAGE_SIZE = 50
-
-/**
- * Paginated activity feed (sales, purchases, listings, transfers, mints) for a
- * single address, newest first. Uses SWR infinite for "load more" paging.
- * Note: events are pre-filtered to the relevant types here; category resolution
- * and chip filtering happen client-side in the Activity tab.
- */
-export function useUserActivity(address) {
+/** The history of a single token, newest first, loaded page by page. */
+export function useTokenHistory(fa2_address, token_id) {
   const getKey = (pageIndex, previousPageData) => {
-    if (!address) return null
     if (previousPageData && previousPageData.length === 0) return null
-    return ['user-activity', address, pageIndex]
+    return ['token-history', fa2_address, token_id, pageIndex]
   }
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    async (_ns, addr, pageIndex) => {
+    async ([_ns, fa2_address, token_id, pageIndex]) => {
       const res = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
-        USER_ACTIVITY_QUERY,
+        TOKEN_HISTORY_QUERY,
         {
-          address: addr,
-          types: ACTIVITY_EVENT_TYPES,
-          mintTypes: MINT_TYPES,
+          fa2_address,
+          token_id,
+          limit: ACTIVITY_PAGE_SIZE,
+          offset: pageIndex * ACTIVITY_PAGE_SIZE,
+        }
+      )
+      return res.events || []
+    },
+    { revalidateOnFocus: false }
+  )
+
+  return {
+    // a new event shifts the pages, which can repeat one
+    events: uniqBy(data?.flat(), 'id'),
+    error,
+    isLoadingInitial: !data && !error,
+    isLoadingMore:
+      isValidating && data && typeof data[size - 1] === 'undefined',
+    isReachingEnd:
+      error || (data && data[data.length - 1]?.length < ACTIVITY_PAGE_SIZE),
+    loadMore: () => setSize(size + 1),
+  }
+}
+
+const TEXT_ACTIVITY_QUERY = gql`
+  ${ActivityEventFieldsFragment}
+  query TextActivity(
+    $conds: [events_bool_exp!]!
+    $limit: Int!
+    $offset: Int!
+    $order: order_by!
+  ) {
+    events(
+      where: {
+        token: {
+          metadata_status: { _eq: "processed" }
+          mime_type: { _in: ["text/plain", "text/markdown"] }
+        }
+        fa2_address: { _eq: "${HEN_CONTRACT_FA2}" }
+        _or: $conds
+      }
+      order_by: [{ level: $order }, { opid: $order }]
+      limit: $limit
+      offset: $offset
+    ) {
+      ...activityEventFields
+    }
+  }
+`
+
+//Platform-wide activity for text posts
+export function useTextActivity(activeTypes = [], sort = 'newest') {
+  const filterKey = activeTypes.length
+    ? [...activeTypes].sort().join(',')
+    : 'all'
+  const conds = globalActivityConds(activeTypes)
+  const order = sort === 'oldest' ? 'asc' : 'desc'
+
+  const getKey = (pageIndex, previousPageData) => {
+    if (previousPageData && previousPageData.length === 0) return null
+    return ['text-activity', filterKey, sort, pageIndex]
+  }
+
+  const { data, error, size, setSize, isValidating } = useSWRInfinite(
+    getKey,
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _filters, _sort, pageIndex]) => {
+      const res = await request(
+        import.meta.env.VITE_TEIA_GRAPHQL_API,
+        TEXT_ACTIVITY_QUERY,
+        {
+          conds,
+          order,
           limit: ACTIVITY_PAGE_SIZE,
           offset: pageIndex * ACTIVITY_PAGE_SIZE,
         }
@@ -1251,81 +1361,56 @@ export function useUserActivity(address) {
 }
 
 const GLOBAL_ACTIVITY_QUERY = gql`
-  query GlobalActivity($types: [String!]!, $limit: Int!, $offset: Int!) {
+  ${ActivityEventFieldsFragment}
+  query GlobalActivity(
+    $conds: [events_bool_exp!]!
+    $limit: Int!
+    $offset: Int!
+    $order: order_by!
+  ) {
     events(
+      # One condition per event kind (see globalActivityConds): the active
+      # filter chips are pushed into the query so pages stay full.
       where: {
         token: { metadata_status: { _eq: "processed" } }
         fa2_address: { _eq: "${HEN_CONTRACT_FA2}" }
-        _or: [
-          { implements: { _eq: "SALE" } }
-          { type: { _in: $types } }
-        ]
+        _or: $conds
       }
-      order_by: [{ level: desc }, { opid: desc }]
+      order_by: [{ level: $order }, { opid: $order }]
       limit: $limit
       offset: $offset
     ) {
-      id
-      timestamp
-      ophash
-      implements
-      type
-      price
-      amount
-      editions
-      seller_address
-      seller_profile {
-        name
-      }
-      buyer_address
-      buyer_profile {
-        name
-      }
-      from_address
-      from_profile {
-        name
-      }
-      to_address
-      to_profile {
-        name
-      }
-      token {
-        token_id
-        fa2_address
-        name
-        display_uri
-        thumbnail_uri
-        mime_type
-        artist_address
-        artist_profile {
-          name
-        }
-      }
+      ...activityEventFields
     }
   }
 `
 
-const GLOBAL_FEED_TYPES = [...MINT_TYPES, ...TEIA_LISTING_TYPES]
-
 /**
- * Platform-wide Teia/HEN activity feed (sales, listings, mints), newest first,
- * with "load more" paging. Not scoped to any address.
+ * Platform-wide Teia/HEN activity feed (sales, listings, mints), with
+ * "load more" paging. Not scoped to any address.
  */
-export function useGlobalActivity() {
+export function useGlobalActivity(activeTypes = [], sort = 'newest') {
+  const filterKey = activeTypes.length
+    ? [...activeTypes].sort().join(',')
+    : 'all'
+  const conds = globalActivityConds(activeTypes)
+  const order = sort === 'oldest' ? 'asc' : 'desc'
+
   const getKey = (pageIndex, previousPageData) => {
     if (previousPageData && previousPageData.length === 0) return null
-    return ['global-activity', pageIndex]
+    return ['global-activity', filterKey, sort, pageIndex]
   }
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    async (_ns, pageIndex) => {
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    async ([_ns, _filters, _sort, pageIndex]) => {
       const res = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
         GLOBAL_ACTIVITY_QUERY,
         {
-          types: GLOBAL_FEED_TYPES,
+          conds,
+          order,
           limit: ACTIVITY_PAGE_SIZE,
           offset: pageIndex * ACTIVITY_PAGE_SIZE,
         }

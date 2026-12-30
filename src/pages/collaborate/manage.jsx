@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Container } from '@atoms/layout'
+import { Button } from '@atoms/button'
+import Tour from '@components/tour'
 import styles from '@components/collab/index.module.scss'
 import { fetchGraphQL, getCollabsForAddress } from '@data/api'
 // import { Input } from '@atoms/input'
@@ -9,8 +11,24 @@ import { useUserStore } from '@context/userStore'
 import { useCollabStore } from '@context/collabStore'
 import { shallow } from 'zustand/shallow'
 
+const MANAGE_TOUR = [
+  {
+    target: 'collab-list',
+    text: 'The collab contracts you are part of. Ones you administer are listed first.',
+  },
+  {
+    target: 'collab-detail',
+    text: 'Show each contract’s address, participants and beneficiaries.',
+  },
+  {
+    target: 'collab-sign-in',
+    text: 'Sign in as a contract you administer to mint and act on its behalf. Sign out to go back to your own wallet.',
+  },
+]
+
 export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   const address = useUserStore((st) => st.address)
+  const sync = useUserStore((st) => st.sync)
 
   const [
     originatedContract,
@@ -29,7 +47,6 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   // const [managedCollabs, setManagedCollabs] = useState([])
   const [loadingCollabs, setLoadingCollabs] = useState(true)
 
-  const [checkInterval, setCheckInterval] = useState(30)
   const [timerEndDate, setTimerEndDate] = useState()
 
   // TODO - maybe allow manual input of a KT address
@@ -43,10 +60,13 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
     if (!(originationOpHash && !timerEndDate)) {
       return
     }
+    findOriginatedContractFromOpHash(originationOpHash)
+
+    // check again when the countdown ends
     const timerDate = new Date()
-    timerDate.setTime(timerDate.getTime() + checkInterval * 1000)
+    timerDate.setTime(timerDate.getTime() + 10 * 1000)
     setTimerEndDate(timerDate)
-  }, [originationOpHash, timerEndDate, checkInterval])
+  }, [originationOpHash, timerEndDate, findOriginatedContractFromOpHash])
 
   useEffect(() => {
     if (!address) {
@@ -83,12 +103,25 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   }, [address, originatedContract, showAdminOnly])
 
   const _onTimerComplete = () => {
-    findOriginatedContractFromOpHash(originationOpHash)
-    setCheckInterval(10)
+    setTimerEndDate(undefined)
+  }
+
+  if (!address) {
+    return (
+      <Container>
+        <p>Sync your wallet to manage your collaborations.</p>
+        <p>
+          <Button shadow_box onClick={() => sync()}>
+            Sync wallet
+          </Button>
+        </p>
+      </Container>
+    )
   }
 
   return (
     <Container>
+      <Tour name="collab-manage" steps={MANAGE_TOUR} />
       {originationOpHash && timerEndDate && (
         <p className={styles.mb3}>
           Collab contract creation in progress...{' '}

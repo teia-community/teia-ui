@@ -109,8 +109,8 @@ export default function PollComments({ pollId }) {
   const disabledMessage = !address
     ? 'Connect your wallet to comment'
     : isBanned
-    ? 'Sorry, you have been banned from commenting.'
-    : 'Hold a TEIA token to comment'
+      ? 'Sorry, you have been banned from commenting.'
+      : 'Hold a TEIA token to comment'
 
   return (
     <div className={styles.container}>

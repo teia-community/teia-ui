@@ -4,7 +4,7 @@ import {
   PROXY_FACTORY_CONTRACT,
   SIGNING_CONTRACT,
 } from '@constants'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   createJSONStorage,
   persist,
@@ -14,27 +14,21 @@ import {
 import { useModalStore } from './modalStore'
 import { Tezos, useUserStore } from './userStore'
 import { MichelsonMap } from '@taquito/michelson-encoder'
+import { OpKind } from '@taquito/taquito'
 import { packData, Packer } from '@utils/swap'
 interface CollabState {
   originatedContract?: string
   originationOpHash?: string
-  originatedProxy?: string
   findOriginatedContractFromOpHash: (hash: string) => void
-  sign: (objktID: string) => void
+  sign: (objkt_ids: string[]) => Promise<string | undefined>
 }
 
-export const useCollabStore = create<CollabState>()(
+export const useCollabStore = createWithEqualityFn<CollabState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({
         originatedContract: undefined,
         findOriginatedContractFromOpHash: async (hash) => {
-          const step = useModalStore.getState().step
-          const closeModal = useModalStore.getState().close
-          const showModal = useModalStore.getState().show
-
-          step('Originating Contract', 'Checking network for collab contract')
-
           axios
             .get(`https://api.tzkt.io/v1/operations/originations/${hash}`)
             .then((response) => {
@@ -57,45 +51,28 @@ export const useCollabStore = create<CollabState>()(
                   'Saved state originatedContract',
                   originatedContract
                 )
-
-                // We have got our contract address
-                step(
-                  'Originating Contract',
-                  'Collaborative contract created successfully'
-                )
-
-                setTimeout(() => {
-                  closeModal()
-                }, 2500)
-              } else {
-                console.log('missing data')
-
-                // We have got our contract address
-                showModal(
-                  'Originating Contract (Error)',
-                  'Sorry, there was possibly an error creating the collaborative contract - please check tzkt.io for your wallet address'
-                )
               }
-
-              // Hide after 2 seconds
-              setTimeout(() => {
-                closeModal()
-              }, 2000)
             })
         },
 
-        sign: async (objkt_id) => {
+        sign: async (objkt_ids) => {
           const handleOp = useUserStore.getState().handleOp
           const step = useModalStore.getState().step
+          const showError = useModalStore.getState().showError
           step('Signing OBJKT', 'Waiting for wallet', true)
-          const contract = await Tezos.wallet.at(SIGNING_CONTRACT)
 
-          const op = contract.methodsObject.sign(objkt_id)
-
-          return await handleOp(op, 'Signing OBJKT', {
-            amount: 0,
-            storageLimit: 310,
-          })
+          try {
+            const contract = await Tezos.wallet.at(SIGNING_CONTRACT)
+            const list = objkt_ids.map((objkt_id) => ({
+              kind: OpKind.TRANSACTION as const,
+              ...contract.methodsObject
+                .sign(objkt_id)
+                .toTransferParams({ amount: 0, storageLimit: 310 }),
+            }))
+            return await handleOp(Tezos.wallet.batch(list), 'Signing OBJKT')
+          } catch (e) {
+            showError('Signing OBJKT', e)
+          }
         },
         originateProxy: async (participantData: any) => {
           const step = useModalStore.getState().step
@@ -106,24 +83,30 @@ export const useCollabStore = create<CollabState>()(
           // Clear any existing calls
           set({
             originationOpHash: undefined,
-            originatedProxy: undefined,
+            originatedContract: undefined,
           })
 
           // Show progress during creation
           step('Originate', 'creating collaborative contract')
 
-          const participantMap = MichelsonMap.fromLiteral(participantData)
-          const packDataParams = packData(participantMap, createProxySchema)
+          let op
+          try {
+            const participantMap = MichelsonMap.fromLiteral(participantData)
+            const packDataParams = packData(participantMap, createProxySchema)
 
-          // Pack hex data for origination call
-          const { packed } = await Packer.packData(packDataParams)
+            // Pack hex data for origination call
+            const { packed } = await Packer.packData(packDataParams)
 
-          // Blockchain ops
-          const contract = await Tezos.wallet.at(PROXY_FACTORY_CONTRACT)
-          const op = contract.methodsObject.create_proxy({
-            params: packed,
-            templateName: 'hic_proxy',
-          })
+            // Blockchain ops
+            const contract = await Tezos.wallet.at(PROXY_FACTORY_CONTRACT)
+            op = contract.methodsObject.create_proxy({
+              params: packed,
+              templateName: 'hic_proxy',
+            })
+          } catch (e) {
+            useModalStore.getState().showError('Originate', e)
+            return
+          }
 
           const opHash = await handleOp(op, 'Originate', { amount: 0 })
           set({
@@ -134,6 +117,12 @@ export const useCollabStore = create<CollabState>()(
       {
         name: 'collab',
         storage: createJSONStorage(() => localStorage), // or sessionStorage?
+        // only a creation in progress has to survive a reload
+        merge: (persisted, current) => ({
+          ...current,
+          originationOpHash: (persisted as CollabState | undefined)
+            ?.originationOpHash,
+        }),
       }
     )
   )

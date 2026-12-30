@@ -4,9 +4,10 @@ import { RenderMediaType } from '@components/media-types'
 import styles from '@style'
 import classnames from 'classnames'
 import { useLocalSettings } from '@context/localSettingsStore'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { shallow } from 'zustand/shallow'
-import { useState, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { AnimatePresence } from 'framer-motion'
 import { motion } from 'framer-motion'
 import { NFT } from '@types'
@@ -52,6 +53,59 @@ const TokenHover = ({ nft, visible }: { nft: NFT; visible: boolean }) => {
   )
 }
 
+/** Space kept for a work until its media has loaded once. */
+const ESTIMATED_HEIGHT = { single: 650, masonry: 280, list: 280 }
+
+/**
+ * Works far off the screen are taken out of the page, and keep their height.
+ * Long feeds otherwise hold on to every image, video and iframe they showed.
+ */
+function useNearScreen(estimate: number) {
+  const elementRef = useRef<HTMLDivElement | null>(null)
+  const [height, setHeight] = useState<number | undefined>(estimate)
+  const [near, setNear] = useState(false)
+  const { ref } = useInView({
+    rootMargin: '1000px 0px',
+    onChange: (visible, entry) => {
+      const element = entry.target
+      // music keeps playing while scrolling on
+      const playing = [...element.querySelectorAll('audio')].some(
+        (audio) => !audio.paused
+      )
+      // still the placeholder when there is nothing in it yet
+      if (!visible && !playing && element.childElementCount) {
+        setHeight(entry.boundingClientRect.height)
+      }
+      setNear(visible || playing)
+    },
+  })
+
+  // The media sets the height once it has loaded. Until then the space stays,
+  // or the works below would all move up and load too.
+  useEffect(() => {
+    const element = elementRef.current
+    if (!element || !near || height === undefined) return
+    const release = () => setHeight(undefined)
+    const events = ['load', 'loadeddata', 'error']
+    // these events don't bubble
+    events.forEach((name) => element.addEventListener(name, release, true))
+    const timer = setTimeout(release, 5000)
+    return () => {
+      events.forEach((name) => element.removeEventListener(name, release, true))
+      clearTimeout(timer)
+    }
+  }, [near, height])
+
+  const setRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      elementRef.current = element
+      ref(element)
+    },
+    [ref]
+  )
+  return { elementRef, setRef, near, height }
+}
+
 export const FeedItem = ({ nft }: { nft: NFT }) => {
   const [nsfwFriendly, photosensitiveFriendly] = useLocalSettings(
     (state) => [state.nsfwFriendly, state.photosensitiveFriendly],
@@ -60,7 +114,12 @@ export const FeedItem = ({ nft }: { nft: NFT }) => {
   const zen = useLocalSettings((st) => st.zen)
   const viewMode = useLocalSettings((st) => st.viewMode)
   const [hover, setHover] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const {
+    elementRef: containerRef,
+    setRef,
+    near,
+    height,
+  } = useNearScreen(ESTIMATED_HEIGHT[viewMode])
 
   const handleBlur = (e: React.FocusEvent) => {
     // Only hide hover if focus is leaving the container entirely
@@ -69,16 +128,26 @@ export const FeedItem = ({ nft }: { nft: NFT }) => {
     }
   }
 
+  const nsfwFiltered = nft.isNSFW && !nsfwFriendly
+  const photosensitiveFiltered = nft.isPhotosensitive && !photosensitiveFriendly
+  const filterLabel = [
+    nsfwFiltered && 'NSFW',
+    photosensitiveFiltered && 'Photosensitive',
+  ]
+    .filter(Boolean)
+    .join(' / ')
+
   const containerClasses = classnames({
     [styles.container]: true,
-    [styles.blur]: nft.isNSFW && !nsfwFriendly,
-    [styles.photo_protect]: nft.isPhotosensitive && !photosensitiveFriendly,
+    [styles.blur]: nsfwFiltered,
+    [styles.photo_protect]: photosensitiveFiltered,
     [styles.masonry]: viewMode === 'masonry',
   })
 
   return (
     <div
-      ref={containerRef}
+      ref={setRef}
+      style={{ minHeight: height }}
       aria-label={`OBJKT ${nft.token_id}: ${nft.name}`}
       data-view-mode={viewMode}
       onMouseOver={() => setHover(true)}
@@ -87,28 +156,34 @@ export const FeedItem = ({ nft }: { nft: NFT }) => {
       onBlur={handleBlur}
       className={containerClasses}
     >
-
-      {nft.mime_type?.startsWith('audio') ? (
-        <RenderMediaType
-          details={<TokenHover nft={nft} visible={hover && !zen} />}
-          nft={nft}
-        />
-      ) : (
-        <Link
-          aria-label={`View OBJKT ${nft.token_id}: ${nft.name}`}
-          to={`${PATH.OBJKT}/${nft.token_id}`}
-          onFocus={() => setHover(true)}
-        >
-          <RenderMediaType
-            details={<TokenHover nft={nft} visible={hover && !zen} />}
-            nft={nft}
-          />
-        </Link>
-      )}
-      {!zen && (
-        <div className={styles.token_infos_container}>
-          <ItemInfoCompact nft={nft} />
-        </div>
+      {near && (
+        <>
+          {filterLabel && !hover && (
+            <span className={styles.filter_label}>{filterLabel}</span>
+          )}
+          {nft.mime_type?.startsWith('audio') ? (
+            <RenderMediaType
+              details={<TokenHover nft={nft} visible={hover && !zen} />}
+              nft={nft}
+            />
+          ) : (
+            <Link
+              aria-label={`View OBJKT ${nft.token_id}: ${nft.name}`}
+              to={`${PATH.OBJKT}/${nft.token_id}`}
+              onFocus={() => setHover(true)}
+            >
+              <RenderMediaType
+                details={<TokenHover nft={nft} visible={hover && !zen} />}
+                nft={nft}
+              />
+            </Link>
+          )}
+          {!zen && (
+            <div className={styles.token_infos_container}>
+              <ItemInfoCompact nft={nft} />
+            </div>
+          )}
+        </>
       )}
     </div>
   )

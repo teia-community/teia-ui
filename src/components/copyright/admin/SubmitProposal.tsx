@@ -93,7 +93,7 @@ export default function SubmitProposal() {
               type="number"
               placeholder="e.g. 100000"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(_, e) => setText(e.currentTarget.value)}
             />
           </>
         )}
@@ -106,7 +106,7 @@ export default function SubmitProposal() {
                 name="text"
                 placeholder="e.g. tz1..."
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(_, e) => setText(e.currentTarget.value)}
             />
           </>
         )}

@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   createJSONStorage,
   persist,
@@ -28,7 +28,8 @@ import { prepareFilesFromZIP } from '@utils/html'
 import { prepareDirectory, prepareFile } from '@data/ipfs'
 import { fetchMintedTokenIdWithRetry } from '@data/tzktMint'
 import { PostMintSwapFields } from '@components/post-mint/PostMintSwapFields'
-import { POST_MINT_SUSTAIN_TEIA } from '@utils/postMintSwap'
+import { BACKUP_REMINDER, POST_MINT_SUSTAIN_TEIA } from '@utils/postMintSwap'
+import { recordRecentTags } from '@utils/recent-tags'
 
 interface SelectField {
   label?: string
@@ -75,11 +76,13 @@ const defaultValues = {
   artifact: undefined,
   cover: undefined,
   thumbnail: undefined,
+  typedinput: undefined,
+  isMonoType: false,
   getValuesStored: () => {},
   updateCustomLicenseData: () => {},
 }
 
-export const useMintStore = create<MintState>()(
+export const useMintStore = createWithEqualityFn<MintState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({
@@ -326,9 +329,15 @@ export const useMintStore = create<MintState>()(
             return
           }
 
+          // Remember the tags on this device so the suggest button can offer
+          // them back later. Never leaves the browser.
+          recordRecentTags(tags || '')
+
+          // Minted: a next mint starts with an empty form
+          reset()
+
           const proxyMint = Boolean(proxyAddress)
           if (proxyMint) {
-            reset()
             return
           }
 
@@ -353,12 +362,10 @@ export const useMintStore = create<MintState>()(
               ? `\n\n**OBJKT #${tokenId}** - ${String(title).replace(/\n/g, ' ')}`
               : `\n\n**OBJKT #${tokenId}**`
 
-          const onCloseExtras = () => {
-            reset()
-          }
-
           if (tokenId) {
             const body = `${tzktOp}
+
+${BACKUP_REMINDER}
 
 ----
 
@@ -371,12 +378,13 @@ ${POST_MINT_SUSTAIN_TEIA}${titleLine}`
                 editions: editionsNum,
                 royaltiesPercent: royaltiesNum,
               }),
-              onCloseExtras,
             })
           } else {
             show(
               'Mint successful',
               `${tzktOp}
+
+${BACKUP_REMINDER}
 
 ----
 
@@ -384,8 +392,7 @@ ${POST_MINT_SUSTAIN_TEIA}
 
 We could not look up your OBJKT id yet (indexers can lag). Your mint is on-chain.
 
-You can list this OBJKT from its page when it appears.`,
-              { onCloseExtras }
+You can list this OBJKT from its page when it appears.`
             )
           }
         },

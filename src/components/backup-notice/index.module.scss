@@ -1,0 +1,23 @@
+@import '@styles/variables.scss';
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  width: 100%;
+  max-width: var(--max-width-internal);
+  margin: 1rem auto;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+
+  p {
+    font-size: $font-small;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.link {
+  font-size: $font-small;
+  text-decoration: underline;
+}

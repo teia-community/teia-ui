@@ -1,67 +1,37 @@
-import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import classnames from 'classnames'
-import { DAO_TREASURY_CONTRACT } from '@constants'
-import { useBalance, useDaoTokenBalance, useDaoMemberCount } from '@data/swr'
-import { usePlatformTable } from '@data/platform-stats'
-import StatCard from '@pages/admin/StatCard'
+import SalesSection from './SalesSection'
+import MintsSection from './MintsSection'
+import MarketplaceSection from './MarketplaceSection'
+import YearsSection from './YearsSection'
 import OverviewSection from './OverviewSection'
 import ChannelStatsSection from './ChannelStatsSection'
 import PollStatsSection from './PollStatsSection'
 import TokenStatsSection from './TokenStatsSection'
-import PlatformSection from './PlatformSection'
-import SalesSection from './SalesSection'
 import styles from '@style'
 
 const TABS = [
-  { key: 'platform', label: 'Platform' },
-  { key: 'overview', label: 'Messaging' },
+  { key: 'sales', label: 'Sales' },
+  { key: 'mints', label: 'Minting' },
+  { key: 'marketplace', label: 'Marketplace' },
+  { key: 'years', label: 'Per year' },
+  { key: 'messaging', label: 'Messaging' },
   { key: 'channels', label: 'Channels & DMs' },
   { key: 'poll', label: 'Poll comments' },
   { key: 'token', label: 'Token comments' },
 ]
 
-const mutezToTez = (v) => (v != null ? Math.round(v / 1e6) : undefined)
-
-function HeadlineStats() {
-  const { totals } = usePlatformTable()
-  const [daoBalance] = useBalance(DAO_TREASURY_CONTRACT)
-  const [daoTokenBalance] = useDaoTokenBalance(DAO_TREASURY_CONTRACT)
-  const [daoMemberCount] = useDaoMemberCount(0)
-
-  return (
-    <div className={styles.stats_grid}>
-      <StatCard label="OBJKTs minted" value={totals.mints} />
-      <StatCard label="Artists" value={totals.artists} />
-      <StatCard label="Sales" value={totals.sales} sublabel="Teia + HEN" />
-      <StatCard
-        label="Volume ꜩ"
-        value={mutezToTez(totals.volumeMutez)}
-        sublabel="Teia + HEN"
-      />
-      <StatCard
-        label="Treasury ꜩ"
-        value={daoBalance ? Math.round(daoBalance) : undefined}
-        sublabel={
-          daoTokenBalance
-            ? `${Math.round(daoTokenBalance).toLocaleString()} TEIA`
-            : undefined
-        }
-      />
-      <StatCard label="DAO members" value={daoMemberCount} />
-    </div>
-  )
-}
-
 export default function StatsPage() {
-  const [tab, setTab] = useState('platform')
+  // The open tab lives in the address, so a view can be linked to.
+  const { view } = useParams()
+  const navigate = useNavigate()
+  const tab = TABS.some((t) => t.key === view) ? view : 'sales'
 
   return (
     <div className={styles.stats}>
       <header className={styles.header}>
-        <h2 className={styles.title}>Stats</h2>
+        <h2 className={styles.title}>Teia stats</h2>
       </header>
-
-      <HeadlineStats />
 
       <nav className={styles.tabs}>
         {TABS.map((t) => (
@@ -71,7 +41,7 @@ export default function StatsPage() {
             className={classnames(styles.tab, {
               [styles.tab_active]: tab === t.key,
             })}
-            onClick={() => setTab(t.key)}
+            onClick={() => navigate(`/dao/stats/${t.key}`)}
           >
             {t.label}
           </button>
@@ -79,13 +49,11 @@ export default function StatsPage() {
       </nav>
 
       <div className={styles.panel}>
-        {tab === 'platform' && (
-          <>
-            <SalesSection />
-            <PlatformSection />
-          </>
-        )}
-        {tab === 'overview' && <OverviewSection />}
+        {tab === 'sales' && <SalesSection />}
+        {tab === 'mints' && <MintsSection />}
+        {tab === 'marketplace' && <MarketplaceSection />}
+        {tab === 'years' && <YearsSection />}
+        {tab === 'messaging' && <OverviewSection />}
         {tab === 'channels' && <ChannelStatsSection />}
         {tab === 'poll' && <PollStatsSection />}
         {tab === 'token' && <TokenStatsSection />}

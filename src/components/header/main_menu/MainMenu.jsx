@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useSearchParams } from 'react-router'
 import { Footer } from '@components/footer'
 import { fadeIn } from '@utils/motion'
 import styles from '@style'
@@ -14,12 +16,19 @@ import {
 } from '@data/messaging/channels'
 import { useMyPollNotifications } from '@data/messaging/poll-comments'
 import { useMyTokenNotifications } from '@data/messaging/token-comments'
-import { useAccountRoles } from '@data/roles'
+import { useFeedNotifications } from '@data/feed-notifications'
+import { useGateRoles } from '@data/roles'
+import { useV1Swaps } from '@data/v1-swaps'
+import Tour, { Hint } from '@components/tour'
 
 import { MenuItem } from './MenuItem'
+import { MENU_HELP } from './menuHelp'
 import { Toggle } from '@atoms/toggles'
 import { ThemeSelection } from '@atoms/select'
 import { shallow } from 'zustand/shallow'
+
+// Set once the "Want a tour?" prompt has been answered or closed.
+const TOUR_OFFERED_KEY = 'menu:tourOffered'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"]), input, select, textarea'
@@ -86,7 +95,8 @@ export const MainMenu = () => {
 
   const { data: inbox } = useMyInbox(address)
   const inboxIds = useMemo(() => (inbox ?? []).map((c) => c.id), [inbox])
-  const { data: latestIds } = useChannelLatestMessageIds(inboxIds)
+  // Scoped to the viewer so your own message does not light your own badge.
+  const { data: latestIds } = useChannelLatestMessageIds(inboxIds, address)
   const { total: channelUnread } = useUnreadChannels(notifAddress, latestIds)
 
   const { data: pollMap } = useMyPollNotifications(notifAddress)
@@ -102,16 +112,40 @@ export const MainMenu = () => {
     tokenMap
   )
 
-  // Unread is surfaced in one place only: the aggregate badge on the
-  // Notifications menu item (and the /notifications page). The
-  // per-section dots were removed to keep the menu clean.
+  // Activity feeds are addressed to nobody, so watching one needs no wallet.
+  // Its dot rides on Activity rather than Notifications, which only appears
+  // once signed in and would hide the dot from exactly those viewers.
+  const { total: feedUnread } = useFeedNotifications(address)
+  const showActivityBadge = feedUnread > 0
+
+  // Everything addressed to the viewer aggregates into this one badge on the
+  // Notifications menu item (and the /notifications page). The per-section
+  // dots were removed to keep the menu clean.
   const showNotificationsBadge = channelUnread + pollUnread + tokenUnread > 0
 
   const currentName = proxyName || userInfo?.name
   const currentAddress = proxyAddress || address
 
-  const { isModerator, isMultisig } = useAccountRoles(address)
-  const canModerate = isModerator || isMultisig
+  // One role-resolution path (mock-aware) shared with the moderation guard.
+  const { data: gateRoles } = useGateRoles(address)
+  const canModerate = Boolean(gateRoles?.canModerate)
+
+  const { swaps: v1Swaps } = useV1Swaps(address)
+  const hasV1Swaps = v1Swaps.some((s) => !s.missing)
+
+  const [, setParams] = useSearchParams()
+  const [offerTour, setOfferTour] = useState(
+    () => !window.localStorage.getItem(TOUR_OFFERED_KEY)
+  )
+  const answerTour = (yes) => {
+    window.localStorage.setItem(TOUR_OFFERED_KEY, '1')
+    setOfferTour(false)
+    if (yes)
+      setParams((params) => {
+        params.set('tour', 'menu')
+        return params
+      })
+  }
 
   // TODO: Search doesn't really make sense anymore? Does it? (commented out for now), will be reworked later on.
   const sections = [
@@ -132,8 +166,17 @@ export const MainMenu = () => {
             },
             { label: 'Edit Profile', route: 'subjkt', need_sync: true },
             { label: 'Settings', route: 'settings' },
+            ...(hasV1Swaps
+              ? [
+                  {
+                    label: 'Recover OBJKTs',
+                    route: 'v1-swaps',
+                    need_sync: true,
+                  },
+                ]
+              : []),
             ...(canModerate
-              ? [{ label: 'Moderation', route: 'inbox/admin', need_sync: true }]
+              ? [{ label: 'Moderation', route: 'moderation', need_sync: true }]
               : []),
           ]
         : [
@@ -154,8 +197,10 @@ export const MainMenu = () => {
       title: 'Explore',
       items: [
         { label: 'Search', route: 'search' },
-        { label: 'Activity', route: 'activity' },
+        { label: 'Activity', route: 'activity', badge: showActivityBadge },
         { label: 'Text', route: 'text' },
+        { label: 'Curations', route: 'curations' },
+        { label: 'Calendar', route: 'calendar' },
         { label: 'Copyright Marketplace', route: 'copyrightmarketplace' },
       ],
     },
@@ -197,7 +242,7 @@ export const MainMenu = () => {
             )}
             <ul className={styles.menu_section_list}>
               {section.items.map((item) => (
-                <li key={item.label}>
+                <li key={item.label} data-tour={item.label}>
                   <MenuItem
                     className={`${styles.menu_label} ${
                       item.primary ? styles.menu_primary : ''
@@ -220,6 +265,36 @@ export const MainMenu = () => {
           </div>
         </section>
       </nav>
+      {/* On body: .menu's z-index and container containment would trap
+          and offset these fixed-position popovers. */}
+      {createPortal(
+        <>
+          <Tour
+            name="menu"
+            steps={sections.flatMap((section) =>
+              section.items.map((item) => ({
+                target: item.label,
+                text: MENU_HELP[item.label],
+              }))
+            )}
+          />
+          {offerTour && (
+            <Hint
+              target="menu"
+              title="Want a tour?"
+              onClose={() => answerTour(false)}
+            >
+              <button type="button" onClick={() => answerTour(false)}>
+                No thanks
+              </button>
+              <button type="button" onClick={() => answerTour(true)}>
+                Yes
+              </button>
+            </Hint>
+          )}
+        </>,
+        document.body
+      )}
       <Footer pin />
     </motion.div>
   )

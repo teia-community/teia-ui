@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { PATH, MARKETPLACE_CONTRACT_TEIA } from '@constants'
 import { HashToURL } from '@utils'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
+import { RoleEmoji } from '@components/user-badges'
 import styles from './TextPostCard.module.scss'
 
 // Format date to readable string
@@ -25,7 +26,13 @@ function getExcerpt(text, maxLength = 200) {
   return cleaned.slice(0, maxLength).trim() + '...'
 }
 
-export function TextPostCard({ nft, showBurn = false }) {
+// `showRole` needs the lists of TEIA holders, moderators and multisig members
+export function TextPostCard({
+  nft,
+  showBurn = false,
+  showRole = false,
+  tourTarget,
+}) {
   const [showConfirm, setShowConfirm] = useState(false)
   const [isBurning, setIsBurning] = useState(false)
   const [burnAmount, setBurnAmount] = useState(1)
@@ -112,7 +119,7 @@ export function TextPostCard({ nft, showBurn = false }) {
   }
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-tour={tourTarget}>
       <div className={styles.card_content}>
         <div className={styles.link}>
           {coverUrl && (
@@ -132,16 +139,19 @@ export function TextPostCard({ nft, showBurn = false }) {
               <p className={styles.excerpt}>{getExcerpt(description)}</p>
             </Link>
             <div className={styles.meta}>
-              <Link
-                to={
-                  artist_profile?.name
-                    ? `/${artist_profile.name}`
-                    : `${PATH.ISSUER}/${artist_address}`
-                }
-                className={styles.author_link}
-              >
-                {authorName}
-              </Link>
+              <span className={styles.author}>
+                {showRole && <RoleEmoji address={artist_address} />}
+                <Link
+                  to={
+                    artist_profile?.name
+                      ? `/${artist_profile.name}`
+                      : `${PATH.ISSUER}/${artist_address}`
+                  }
+                  className={styles.author_link}
+                >
+                  {authorName}
+                </Link>
+              </span>
               <span className={styles.date}>{formatDate(minted_at)}</span>
             </div>
           </div>

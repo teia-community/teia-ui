@@ -5,6 +5,7 @@ import { Page } from '@atoms/layout'
 import { Input } from '@atoms/input'
 import { Button } from '@atoms/button'
 import { Identicon } from '@atoms/identicons'
+import Tour, { TourLink } from '@components/tour'
 import { fetchGraphQL } from '@data/api'
 import { uploadFileToIPFSProxy } from '@data/ipfs'
 import { useUserStore } from '@context/userStore'
@@ -35,6 +36,26 @@ const query_name_exist = gql`
   }
 `
 
+const PROFILE_TOUR = [
+  {
+    target: 'profile-avatar',
+    text: 'Choose an avatar image. It shows next to your name across Teia.',
+  },
+  {
+    target: 'profile-username',
+    text: 'Your username. Letters, numbers, spaces, dot, dash and underscore only, and each name can belong to one wallet.',
+  },
+  { target: 'profile-description', text: 'A short bio, up to 500 characters.' },
+  {
+    target: 'profile-save',
+    text: 'Your profile is saved on-chain, so saving is a small Tezos transaction.',
+  },
+  {
+    target: 'profile-links',
+    text: 'Link your social accounts and website through TzKT Profiles.',
+  },
+]
+
 async function fetchTz(address: string) {
   const { errors, data } = await fetchGraphQL(query_tz, 'addressQuery', {
     address,
@@ -50,6 +71,7 @@ export const Subjkt = () => {
   const [loading, setLoading] = useState(true)
   // const [address, setAddress] = useState('')
   const [subjkt, setSubjkt] = useState('')
+  const [savedSubjkt, setSavedSubjkt] = useState('')
   const [description, setDescription] = useState('')
   const [identicon, setIdenticon] = useState('')
   const [selectedFile, setSelectedFile] = useState<FileList | null>()
@@ -75,7 +97,10 @@ export const Subjkt = () => {
         if (res) {
           const { metadata, name } = res
 
-          if (name) setSubjkt(name)
+          if (name) {
+            setSubjkt(name)
+            setSavedSubjkt(name)
+          }
 
           if (metadata && !_.isEmpty(metadata?.data)) {
             if (metadata?.data?.description)
@@ -88,6 +113,17 @@ export const Subjkt = () => {
     }
     init() //.catch((e) => throw new Error(e.message))
   }, [])
+
+  // Names from before this check may stay as they are
+  const name_invalid = (name: string) => {
+    if (name === savedSubjkt || !/[^A-Za-z0-9-._ ]/.test(name)) return false
+
+    show(
+      'Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)'
+    )
+
+    return true
+  }
 
   const name_exists = async () => {
     if (!subjkt) return false
@@ -123,7 +159,7 @@ export const Subjkt = () => {
 
   // upload to profile pic + subjkt meta to IPFS & call the SUBJKT registry
   const subjkt_config = async () => {
-    if (await name_exists()) {
+    if (name_invalid(subjkt) || (await name_exists())) {
       return
     }
 
@@ -248,7 +284,11 @@ export const Subjkt = () => {
   return (
     !loading && (
       <Page>
-        <h1>Subjkt Settings</h1>
+        <Tour name="profile-edit" steps={PROFILE_TOUR} />
+        <h1>
+          Subjkt Settings{' '}
+          <TourLink name="profile-edit" title="How editing your profile works" />
+        </h1>
 
         <Line className={styles.title_line} />
         <div className={styles.subjkt_editor}>
@@ -258,22 +298,32 @@ export const Subjkt = () => {
               address={address}
               logo={preview || identicon}
             />
-            <input type="file" onChange={onFileChange} title="avatar file" />
+            <input
+              type="file"
+              onChange={onFileChange}
+              title="avatar file"
+              data-tour="profile-avatar"
+            />
           </div>
           <div className={styles.fields}>
+            <div data-tour="profile-username">
             <Input
               name="subjkt"
               value={subjkt}
               onChange={setSubjkt}
               onBlur={(e) => {
-                if(/[^A-Za-z0-9-._]/.test(e.target.value)) {
-                  show('Subjkt contains invalid characters. This field can only contain: letters (a-z A-Z), numbers (0-9), . (dot), - (dash), _ (underscore)')
-                }
+                if (e.target.value === savedSubjkt) return
+                // Extra spaces are invisible: "name " would look like "name"
+                const name = e.target.value.trim().replace(/ +/g, ' ')
+                setSubjkt(name)
+                name_invalid(name)
               }}
-              placeholder="can contain letters (a-z A-Z), numbers (0-9), . (dot), - (dash), _ (underscore)"
+              placeholder="can contain letters (a-z A-Z), numbers (0-9), spaces, . (dot), - (dash), _ (underscore)"
               label="Username"
-              pattern="^[A-Za-z0-9-._]*$"
+              pattern="^[A-Za-z0-9\-._ ]*$"
             />
+            </div>
+            <div data-tour="profile-description">
             <Input
               name="description"
               value={description}
@@ -281,9 +331,10 @@ export const Subjkt = () => {
               placeholder="(Max length 500 characters)"
               label="Description"
             />
+            </div>
           </div>
         </div>
-        <Button shadow_box onClick={subjkt_config}>
+        <Button shadow_box onClick={subjkt_config} data-tour="profile-save">
           Save Profile
         </Button>
         <div style={{ display: 'inline' }}>
@@ -295,6 +346,7 @@ export const Subjkt = () => {
                 target="_blank"
                 href="https://profiles.tzkt.io"
                 rel="noreferrer"
+                data-tour="profile-links"
               >
                 TzKT Profiles
               </a>

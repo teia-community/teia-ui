@@ -193,6 +193,7 @@ export { default as IndexerStatusIcon } from './indexer_status'
 
 export {
   BurnIcon,
+  CancelIcon,
   GenerativeIcon,
   MintedIcon,
   SwapIcon,
@@ -207,6 +208,7 @@ export { ReactComponent as EventIcon } from './svgs/events.svg'
 export { ReactComponent as FiltersIcon } from './svgs/filters.svg'
 export { ReactComponent as MasonryIcon } from './svgs/masonry.svg'
 export { ReactComponent as SingleViewIcon } from './svgs/single_view.svg'
+export { ReactComponent as ListViewIcon } from './svgs/list_view.svg'
 export { ReactComponent as PlayIcon } from './svgs/play.svg'
 export { ReactComponent as PauseIcon } from './svgs/pause.svg'
 export { ReactComponent as CloseIcon } from './svgs/close.svg'

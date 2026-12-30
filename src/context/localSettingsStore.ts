@@ -1,13 +1,17 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
   subscribeWithSelector,
 } from 'zustand/middleware'
 // import { useModalStore } from './modalStore'
-import { FEED_LIST, DEFAULT_START_FEED } from '@constants'
+import { FEED_LIST, DEFAULT_START_FEED, ACTIVITY_FEEDS } from '@constants'
+import type { ActivityFeedKey } from '@constants'
 
-type ViewMode = 'single' | 'masonry'
+type ViewMode = 'single' | 'masonry' | 'list'
+
+// Order the 'v' shortcut cycles through.
+const VIEW_MODES: ViewMode[] = ['single', 'masonry', 'list']
 
 export type Theme = 'dark' | 'light' | 'kawaii' | 'aqua' | 'coffee' | 'midnight'
 
@@ -29,6 +33,12 @@ export type RPC_NODES = (typeof rpc_nodes)[number]
 interface LocalSettingsState {
   applyTheme: (theme: Theme) => void
   has_seen_banner: boolean
+  /** The "back up your OBJKTs" notice on the own profile was closed. */
+  backupNoticeDismissed: boolean
+  /** The notice about old hicetnunc swaps on the own profile was closed. */
+  v1SwapsNoticeDismissed: boolean
+  /** Own works whose content warning from the moderators was noticed. */
+  seenModeratorWarnings: string[]
   nsfwFriendly: boolean
   photosensitiveFriendly: boolean
   showBakerOnProfile: boolean
@@ -39,8 +49,18 @@ interface LocalSettingsState {
   getRpcNode: () => RPC_NODES | string
   customRpcNode: string
   messageNotifications: boolean
+  /** Activity feeds the viewer wants an unread dot for. Absent means off. */
+  feedNotifications: Record<string, boolean>
+  /** Currency treasury amounts are shown in beside tez. */
+  fiatCurrency: string
+  /** A rate set by hand, or null to follow the published one. */
+  tezRateOverride: number | null
   setCustomRpcNode: (v: string) => void
   setMessageNotifications: (v: boolean) => void
+  setFeedNotification: (feed: ActivityFeedKey, on: boolean) => void
+  setAllFeedNotifications: (on: boolean) => void
+  setFiatCurrency: (currency: string) => void
+  setTezRateOverride: (rate: number | null) => void
   setNsfwFriendly: (v: boolean) => void
   setPhotosensitiveFriendly: (v: boolean) => void
   setShowBakerOnProfile: (v: boolean) => void
@@ -52,6 +72,9 @@ interface LocalSettingsState {
   setImgproxy: (imgproxy: boolean) => void
   setViewMode: (mode: ViewMode) => void
   setHasSeenBanner: (seen: boolean) => void
+  setBackupNoticeDismissed: (dismissed: boolean) => void
+  setV1SwapsNoticeDismissed: (dismissed: boolean) => void
+  setSeenModeratorWarnings: (token_ids: string[]) => void
   setZen: (zen: boolean) => void
   theme: Theme
   themeDark: Theme
@@ -81,22 +104,50 @@ const defaultValues = {
   tilted: false,
   imgproxy: true,
   has_seen_banner: false,
+  backupNoticeDismissed: false,
+  v1SwapsNoticeDismissed: false,
+  seenModeratorWarnings: [] as string[],
   messageNotifications: true,
+  // Nothing is watched until the viewer asks for it.
+  feedNotifications: {} as Record<string, boolean>,
+  fiatCurrency: 'usd',
+  tezRateOverride: null as number | null,
 }
 // TODO: replace all the "set" methods with one that merges the state with the provided partial object
-export const useLocalSettings = create<LocalSettingsState>()(
+export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
   subscribeWithSelector(
     persist<LocalSettingsState>(
       (set, get) => ({
         ...defaultValues,
         setHasSeenBanner: (has_seen_banner) => set({ has_seen_banner }),
+        setBackupNoticeDismissed: (backupNoticeDismissed) =>
+          set({ backupNoticeDismissed }),
+        setV1SwapsNoticeDismissed: (v1SwapsNoticeDismissed) =>
+          set({ v1SwapsNoticeDismissed }),
+        setSeenModeratorWarnings: (seenModeratorWarnings) =>
+          set({ seenModeratorWarnings }),
         setMessageNotifications: (messageNotifications) =>
           set({ messageNotifications }),
+        setFeedNotification: (feed, on) =>
+          set((state) => ({
+            feedNotifications: { ...state.feedNotifications, [feed]: on },
+          })),
+        setFiatCurrency: (fiatCurrency) => set({ fiatCurrency }),
+        setTezRateOverride: (tezRateOverride) => set({ tezRateOverride }),
+        setAllFeedNotifications: (on) =>
+          set({
+            feedNotifications: on
+              ? Object.fromEntries(ACTIVITY_FEEDS.map((f) => [f.key, true]))
+              : {},
+          }),
         setTilted: (tilted) => set({ tilted }),
         setImgproxy: (imgproxy) => set({ imgproxy }),
         toggleViewMode: () =>
           set((state) => ({
-            viewMode: state.viewMode === 'single' ? 'masonry' : 'single',
+            viewMode:
+              VIEW_MODES[
+                (VIEW_MODES.indexOf(state.viewMode) + 1) % VIEW_MODES.length
+              ],
           })),
         toggleZen: () => set((state) => ({ zen: !state.zen })),
         setZen: (zen) => set({ zen }),
@@ -169,6 +220,10 @@ export const useLocalSettings = create<LocalSettingsState>()(
               console.error('an error happened during hydration', error)
             }
             if (state) {
+              // renamed when the Morocco feed was added to the list
+              if ((state.startFeed as string) === 'Quake Aid') {
+                state.startFeed = '🇹🇷🇸🇾 Quake Aid Turkey/Syria'
+              }
               const isValid = rpc_nodes.includes(state.rpcNode as any)
               if (!isValid) {
                 console.warn(

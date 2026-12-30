@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { walletPreview } from '@utils/string'
 import StatCard from '@pages/admin/StatCard'

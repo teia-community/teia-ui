@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router'
 import { Page } from '@atoms/layout'
 import { Button } from '@atoms/button'
 import { Loading } from '@atoms/loading'
@@ -24,9 +24,12 @@ import { computeProofForAddress } from '@utils/merkle'
 import { useUserStore } from '@context/userStore'
 import { useChatReadStore } from '@context/chatReadStore'
 import MessageBubble from '@components/chat/MessageBubble'
+import ChannelIntro from '@components/chat/ChannelIntro'
+import { introRepeatsFirstMessage } from '@utils/channel-intro.mjs'
 import PostForm from '@components/chat/PostForm'
 import AccessBadge from './AccessBadge'
 import AddUserModal from './AddUserModal'
+import ChannelInfoModal from './ChannelInfoModal'
 import styles from './index.module.scss'
 
 export default function ChannelView() {
@@ -46,6 +49,7 @@ export default function ChannelView() {
   const [replyTo, setReplyTo] = useState(null)
   const [addUserOpen, setAddUserOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
+  const [infoOpen, setInfoOpen] = useState(false)
   const {
     data: channel,
     isLoading: loadingChannel,
@@ -223,29 +227,29 @@ export default function ChannelView() {
           >
             ←
           </button>
-          <div className={styles.channelHeaderInfo}>
+          <button
+            type="button"
+            className={styles.channelHeaderInfo}
+            onClick={() => setInfoOpen(true)}
+            aria-haspopup="dialog"
+            title="About this chat"
+          >
             {channel.metadata?.image && (
-              <button
-                type="button"
-                className={styles.channelHeaderImageBtn}
-                onClick={() => setImageOpen(true)}
-              >
-                <img
-                  src={msgIpfsToUrl(channel.metadata.image)}
-                  alt=""
-                  className={styles.channelHeaderImage}
-                />
-              </button>
+              <img
+                src={msgIpfsToUrl(channel.metadata.image)}
+                alt=""
+                className={styles.channelHeaderImage}
+              />
             )}
-            <div className={styles.channelHeaderText}>
-              <div className={styles.channelHeaderNames}>{channelName}</div>
+            <span className={styles.channelHeaderText}>
+              <span className={styles.channelHeaderNames}>{channelName}</span>
               {channel.metadata?.description && (
-                <div className={styles.channelHeaderSub}>
+                <span className={styles.channelHeaderSub}>
                   {channel.metadata.description}
-                </div>
+                </span>
               )}
-            </div>
-          </div>
+            </span>
+          </button>
           {stackAddrs.length > 0 && (
             <div className={styles.walletStack}>
               {stackAddrs.map((addr, i) => (
@@ -260,11 +264,15 @@ export default function ChannelView() {
                 </Link>
               ))}
               {extraMemberCount > 0 && (
-                <div
+                <button
+                  type="button"
                   className={`${styles.walletStackItem} ${styles.walletStackMore}`}
+                  onClick={() => setInfoOpen(true)}
+                  aria-haspopup="dialog"
+                  title="Show all members"
                 >
                   +{extraMemberCount}
-                </div>
+                </button>
               )}
             </div>
           )}
@@ -295,6 +303,21 @@ export default function ChannelView() {
             }}
           />
         )}
+        {infoOpen && (
+          <ChannelInfoModal
+            channel={channel}
+            channelId={channelId}
+            members={allMembers}
+            admins={admins ?? []}
+            users={users}
+            canConfigure={Boolean(isCreator || isAdmin)}
+            onShowImage={() => {
+              setInfoOpen(false)
+              setImageOpen(true)
+            }}
+            onClose={() => setInfoOpen(false)}
+          />
+        )}
         {imageOpen && channel.metadata?.image && (
           <div
             role="button"
@@ -314,6 +337,26 @@ export default function ChannelView() {
         )}
 
         <div className={styles.messages}>
+          <ChannelIntro
+            name={channelName}
+            // Creators often pasted the description in as the first message,
+            // back when a new room opened empty. Only skipped when the whole
+            // history is loaded, so the oldest message really is the first.
+            description={
+              !hasMore &&
+              introRepeatsFirstMessage(
+                channel.metadata?.description,
+                messages?.[0]?.content
+              )
+                ? undefined
+                : channel.metadata?.description
+            }
+            image={
+              channel.metadata?.image
+                ? msgIpfsToUrl(channel.metadata.image)
+                : undefined
+            }
+          />
           {hasMore && (
             <div style={{ textAlign: 'center', padding: 8 }}>
               <Button shadow_box onClick={loadMore}>

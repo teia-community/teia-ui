@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration } from 'react-router-dom'
+import { Outlet, ScrollRestoration } from 'react-router'
 import useSettings from '@hooks/use-settings'
 import { Loading as Preloading } from '@atoms/loading'
 import { AnimatePresence } from 'framer-motion'

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import styles from '@style'
 import { DropDown, DropdownButton } from '@atoms/dropdown'
 import { IconToggle } from '@atoms/toggles'
-import { SingleViewIcon, MasonryIcon, ChevronIcon } from '@icons'
+import { SingleViewIcon, MasonryIcon, ListViewIcon, ChevronIcon } from '@icons'
 
 import { Button } from '@atoms/button'
 
@@ -29,6 +29,7 @@ const locationMap = new Map([
   ['/feed/sales', 'Recent Sales'],
   ['/feed/random', 'Random'],
   ['/feed/newobjkts', 'New OBJKTs'],
+  ['/feed/1-1', '1/1 OBJKTs'],
   ['/feed/friends', 'Friends'],
   // separator
   ['---fund_feeds', 'Event Feeds'],
@@ -120,7 +121,7 @@ export const FeedToolbar = ({ feeds_menu = false }) => {
           </DropdownButton>
         </div>
       )}
-      <div className={styles.view_mode_area}>
+      <div className={styles.view_mode_area} data-tour="view-mode">
         <IconToggle
           alt={'single view mode'}
           toggled={viewMode === 'single'}
@@ -134,6 +135,12 @@ export const FeedToolbar = ({ feeds_menu = false }) => {
           toggled={viewMode === 'masonry'}
           onClick={() => setViewMode('masonry')}
           icon={<MasonryIcon />}
+        />
+        <IconToggle
+          alt={'list view mode'}
+          toggled={viewMode === 'list'}
+          onClick={() => setViewMode('list')}
+          icon={<ListViewIcon />}
         />
       </div>
       {/* KEEP */}

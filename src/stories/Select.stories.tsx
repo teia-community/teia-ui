@@ -1,15 +1,13 @@
 import { Select, ThemeSelection } from '@atoms/select'
 import { LANGUAGES_OPTIONS } from '@constants'
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Title,
   Subtitle,
   Description,
   Primary,
-  ArgsTable,
   // Stories,
-  PRIMARY_STORY,
-} from '@storybook/addon-docs'
+} from '@storybook/addon-docs/blocks'
 // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
 import React from 'react'
 

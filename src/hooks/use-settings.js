@@ -79,8 +79,10 @@ async function fetchSettings() {
     feedIgnoreUriResponse,
   ] = await Promise.all([
     axios.get(report_url('restricted_objkt.json')), // loads blocked objkt
-    axios.get(`${import.meta.env.VITE_LOGOS}/logos.json`), // list of logos we rotate through
-    axios.get(`${import.meta.env.VITE_LOGOS}/logos_pride.json`), // list of logos for the pride month
+    axios.get(`${import.meta.env.VITE_LOGOS}/logos.json`).catch(() => null), // list of logos we rotate through
+    axios
+      .get(`${import.meta.env.VITE_LOGOS}/logos_pride.json`)
+      .catch(() => null), // list of logos for the pride month
     axios.get(report_url('restricted.json')), // Teia list of restricted accounts
     axios.get(report_url('permitted.json')), // Teia list of accounts that override HEN's restricted list
     axios.get(report_url('nsfw.json')), // Teia list of NSFW tokens that are added by the moderation team
@@ -90,7 +92,8 @@ async function fetchSettings() {
     axios.get(report_url('fund_feed_ignored_addresses.json')), // Teia list of wallets to ignore only from feeds (created to avoid fundraiser tag abusers)
   ])
 
-  const logoPacks = [logosResponse, logosPrideResponse]
+  // The logos are decoration: without them the moderation lists still apply
+  const logoPacks = [logosResponse, logosPrideResponse].filter(Boolean)
 
   const logos = logoPacks.flatMap((logoPack) =>
     logoPack.data.logos.map((logo) => ({
@@ -142,4 +145,21 @@ export default function useSettings() {
     error,
     isLoading: isValidating,
   }
+}
+
+/**
+ * Same as useSettings, for pages that must not render without the moderation
+ * lists. Shows the error page when they could not be retrieved.
+ * @returns {SettingsData}
+ */
+export function useModerationSettings() {
+  const settings = useSettings()
+
+  if (!settings.walletBlockMap) {
+    throw new Error('Please try again in a few minutes.', {
+      cause: 'Could not retrieve the moderation lists',
+    })
+  }
+
+  return settings
 }

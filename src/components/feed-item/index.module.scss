@@ -28,67 +28,6 @@
   }
 }
 
-.moderated {
-  background: repeating-linear-gradient(
-    45deg,
-    #f43d00,
-    #ef0000 10px,
-    #621307 10px,
-    #d9240c 20px
-  );
-}
-
-.moderation_corner {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  z-index: 1;
-  overflow: hidden;
-  width: 75px;
-  height: 75px;
-  text-align: right;
-  z-index: 300;
-}
-.moderation_corner span {
-  font-size: $font-xsmall;
-  font-weight: bold;
-  color: #fff;
-  text-transform: uppercase;
-  text-align: center;
-  line-height: 20px;
-  transform: rotate(45deg);
-  -webkit-transform: rotate(45deg);
-  width: 100px;
-  display: block;
-  background: linear-gradient(#f70505 0%, #8f0808 100%);
-  box-shadow: 0 3px 10px -5px rgba(0, 0, 0, 0.5);
-  position: absolute;
-  top: 19px;
-  right: -21px;
-}
-.moderation_corner span::before {
-  content: '';
-  position: absolute;
-  left: 0px;
-  top: 100%;
-  z-index: -1;
-  border-left: 3px solid #8f0808;
-  border-right: 3px solid transparent;
-  border-bottom: 3px solid transparent;
-  border-top: 3px solid #8f0808;
-}
-.moderation_corner span::after {
-  content: '';
-  position: absolute;
-  right: 0px;
-  top: 100%;
-  z-index: -1;
-  border-left: 3px solid transparent;
-  border-right: 3px solid #8f0808;
-  border-bottom: 3px solid transparent;
-  border-top: 3px solid #8f0808;
-}
-
 .container {
   position: relative;
   max-width: 600px;
@@ -117,6 +56,18 @@
   img,
   video {
     object-fit: contain;
+  }
+  .filter_label {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    z-index: 100;
+    max-width: calc(100% - 36px);
+    padding: 4px 8px;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-size: $font-small;
+    pointer-events: none;
   }
   &.blur {
     img,
@@ -148,5 +99,146 @@
         max-width: 100%;
       }
     }
+  }
+}
+
+// List view row. The grid template comes from --list-columns, set on the list
+// container in the token-collection module, so the header and the rows align.
+.list_row {
+  display: grid;
+  grid-template-columns: var(--list-columns);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--gray-10);
+  font-size: $font-small;
+
+  &:hover {
+    background-color: var(--gray-5);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.list_main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.list_thumb {
+  flex-shrink: 0;
+  display: block;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  background-color: var(--gray-10);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  // Same protections the feed item applies, at thumbnail scale.
+  &.blur img {
+    filter: blur(0.5rem);
+  }
+
+  &.photo_protect img {
+    filter: blur(0.3em) brightness(0.2) grayscale(1);
+
+    &:hover {
+      filter: unset;
+    }
+  }
+}
+
+.list_title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  @include respond-to('tablet') {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+}
+
+.list_name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list_token_id {
+  flex-shrink: 0;
+  color: var(--gray-50);
+  font-size: $font-xsmall;
+}
+
+.list_artist,
+.list_format,
+.list_editions,
+.list_date {
+  display: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list_artist {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.list_format,
+.list_date {
+  color: var(--gray-50);
+  font-size: $font-xsmall;
+}
+
+.list_date {
+  padding-left: 16px;
+}
+
+.list_editions {
+  text-align: right;
+  color: var(--gray-50);
+}
+
+.list_price {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+@include respond-to('tablet') {
+  .list_artist,
+  .list_editions {
+    display: block;
+  }
+}
+
+@include respond-to('desktop') {
+  .list_format,
+  .list_date {
+    display: block;
   }
 }

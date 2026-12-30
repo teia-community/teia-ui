@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet } from 'react-router'
 import { DAO_GOVERNANCE_CONTRACT } from '@constants'
 import { useUserStore } from '@context/userStore'
 import { Page } from '@atoms/layout'
@@ -10,8 +10,8 @@ import {
   useDaoRepresentatives,
   useDaoTokenBalance,
 } from '@data/swr'
-import { useCanModerate } from '@pages/admin'
 import LoadingDaoMessage from './LoadingDaoMessage'
+import Tour, { TourLink } from '@components/tour'
 import styles from '@style'
 
 const TABS = [
@@ -20,7 +20,7 @@ const TABS = [
     to: '',
   },
   {
-    title: 'Proposals',
+    title: 'DAO Proposals',
     to: 'proposals',
   },
   {
@@ -33,27 +33,52 @@ const TABS = [
     to: 'stats',
   },
   {
-    title: 'Moderators',
-    to: 'moderators',
-  },
-  {
     title: 'Fees',
     to: 'fees',
   },
   {
-    title: 'Channels',
-    to: 'channels',
-    restricted: true,
+    title: 'Multisig Proposals',
+    to: 'multisig',
+  },
+]
+
+// Section steps are on the Parameters tab; the others skip them.
+const DAO_TOUR = [
+  {
+    target: 'dao-tabs',
+    text: 'Parameters explains how the DAO works. Proposals is where members vote, and TEIA holders can Submit their own. Stats and Fees show the numbers.',
   },
   {
-    title: 'Poll comments',
-    to: 'poll-comments',
-    restricted: true,
+    target: 'dao-user',
+    text: 'Your TEIA balance, and the proposals you have submitted and voted on.',
   },
   {
-    title: 'Token comments',
-    to: 'token-comments',
-    restricted: true,
+    target: 'dao-info',
+    text: 'How many proposals have passed, failed or been cancelled, and what is in the treasury. You can donate to the treasury here too.',
+  },
+  {
+    target: 'dao-convert',
+    text: 'Voting needs TEIA tokens. Swap tez for TEIA on Quipuswap.',
+  },
+  {
+    target: 'dao-holders',
+    text: 'The wallets holding the most TEIA, and so the most votes.',
+  },
+  {
+    target: 'dao-reps',
+    text: 'Community representatives vote on behalf of the members who trust them with their votes.',
+  },
+  {
+    target: 'dao-params',
+    text: 'The rules for voting: how long votes last, how many votes a proposal needs and how many TEIA tokens you lock up to submit one.',
+  },
+  {
+    target: 'dao-contracts',
+    text: 'The smart contracts the DAO runs on. Click one to inspect it.',
+  },
+  {
+    target: 'dao-polls',
+    text: 'For less formal questions, anyone can start a poll instead.',
   },
 ]
 
@@ -69,13 +94,16 @@ export default function DAO() {
   const userCommunity = representatives?.[userAddress]
   const [userTokenBalance] = useDaoTokenBalance(userAddress)
 
-  // Moderation tabs are only shown to moderators / multisig users for now.
-  const { canModerate } = useCanModerate()
-
   return (
-    <Page title="Teia DAO">
+    <Page
+      title="Teia DAO"
+      description="The Teia DAO: governance parameters, proposals, statistics and fees for the community that runs teia.art, read from its contracts on Tezos."
+    >
+      <Tour name="dao" steps={DAO_TOUR} />
       <div className={styles.container}>
-        <h1 className={styles.headline}>Teia DAO</h1>
+        <h1 className={styles.headline}>
+          Teia DAO <TourLink name="dao" title="How the DAO works" />
+        </h1>
 
         {!governanceParameters || !proposals ? (
           <LoadingDaoMessage />
@@ -83,12 +111,9 @@ export default function DAO() {
           <>
             <Tabs
               tabs={TABS}
+              tourTarget="dao-tabs"
               filter={(tab) => {
                 if (userTokenBalance === 0 && !userCommunity && tab.private) {
-                  return null
-                }
-
-                if (tab.restricted && !canModerate) {
                   return null
                 }
 

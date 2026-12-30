@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { Button } from '@atoms/button'
 import { useUserStore } from '@context/userStore'
 import { useClickOutside } from '@hooks/use-click-outside'
@@ -31,8 +31,8 @@ function StepIndicator({ current, labels }) {
                 done
                   ? styles.stepCircleDone
                   : active
-                  ? styles.stepCircleActive
-                  : styles.stepCircle
+                    ? styles.stepCircleActive
+                    : styles.stepCircle
               }
               title={label}
             >
@@ -248,8 +248,8 @@ export default function CreateChannelModal({ isOpen, onClose }) {
     accessMode === 'unrestricted'
       ? 'Public'
       : accessMode === 'closed'
-      ? 'Private'
-      : 'Allowlist'
+        ? 'Private'
+        : 'Allowlist'
 
   if (!isOpen) return null
 

@@ -1,113 +1,75 @@
-import { useMemo, useState } from 'react'
-import classnames from 'classnames'
+import { Loading } from '@atoms/loading'
 import StatCard from '@pages/admin/StatCard'
-import { useSalesEvents, aggregateSales, MAX_DAYS } from '@data/sales-stats'
+import { useSalesStats, WEEKS } from '@data/market-stats'
 import Chart from './Chart'
 import styles from '@style'
 
-const PRIMARY_COLOR = '#e8871a'
-const SECONDARY_COLOR = '#0891b2'
+const SALES_COLOR = '#8b5cf6'
+const VOLUME_COLOR = '#1a73e8'
 
-const WINDOWS = [
-  { key: 30, label: '30 days' },
-  { key: 90, label: '90 days' },
-  { key: MAX_DAYS, label: '6 months' },
-]
+const tez = (amount) => `${Math.round(amount).toLocaleString()} ꜩ`
 
 export default function SalesSection() {
-  const [days, setDays] = useState(MAX_DAYS)
-  const [progress, setProgress] = useState(null)
+  const { data, error, isValidating } = useSalesStats()
 
-  const { data: events, error } = useSalesEvents({ onProgress: setProgress })
+  if (!data) {
+    if (error && !isValidating) {
+      return <p className={styles.muted}>Couldn’t load sales.</p>
+    }
+    return <Loading message="Loading sales…" />
+  }
 
-  const since = useMemo(
-    () => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString(),
-    [days]
-  )
-  const data = useMemo(
-    () => (events ? aggregateSales(events, { since }) : null),
-    [events, since]
-  )
-
-  const primaryShare =
-    data && data.totalVolume > 0
-      ? Math.round((data.primaryVolume / data.totalVolume) * 100)
-      : 0
+  const { totals, venues, weekly, allTime } = data
+  const average = totals.count > 0 ? totals.volume / totals.count : 0
 
   return (
     <div className={styles.section}>
-      <div className={styles.filter_row}>
-        {WINDOWS.map((w) => (
-          <button
-            key={w.key}
-            type="button"
-            className={classnames(styles.chip, {
-              [styles.chip_active]: days === w.key,
-            })}
-            onClick={() => setDays(w.key)}
-          >
-            {w.label}
-          </button>
-        ))}
+      <p className={styles.muted}>
+        Sales of Teia artworks over the last {WEEKS} weeks, wherever they were
+        sold, as recorded by the Teia indexer.
+      </p>
+
+      <div className={styles.stats_grid}>
+        <StatCard
+          label="Sales"
+          value={totals.count}
+          sublabel={`${allTime.toLocaleString()} all time`}
+        />
+        <StatCard label="Volume" value={tez(totals.volume)} />
+        <StatCard label="Average price" value={tez(average)} />
+        <StatCard label="Highest sale" value={tez(totals.topPrice)} />
+        <StatCard label="Collectors" value={totals.buyers} />
       </div>
 
-      {!data ? (
-        error ? (
-          <p className={styles.muted}>Couldn&apos;t load sales stats.</p>
-        ) : (
-          <p className={styles.muted}>
-            Loading sales… {(progress ?? 0).toLocaleString()} rows
-          </p>
-        )
-      ) : (
-        <>
-          <div className={styles.stats_grid}>
-            <StatCard
-              label="Sales"
-              value={data.totalCount}
-              sublabel="Teia + HEN"
-            />
-            <StatCard
-              label="Volume ꜩ"
-              value={data.totalVolume}
-              sublabel="Teia + HEN"
-            />
-            <StatCard
-              label="Primary share"
-              value={`${primaryShare}%`}
-              sublabel="of volume"
-            />
-          </div>
+      <Chart
+        title="Sales per week"
+        data={weekly}
+        xKey="week"
+        height={260}
+        series={[{ key: 'count', label: 'Sales', color: SALES_COLOR }]}
+      />
 
-          <Chart
-            title="Weekly volume (ꜩ)"
-            data={data.weekly}
-            xKey="week"
-            series={[
-              { key: 'primaryVolume', label: 'Primary', color: PRIMARY_COLOR },
-              {
-                key: 'secondaryVolume',
-                label: 'Secondary',
-                color: SECONDARY_COLOR,
-              },
-            ]}
-          />
+      <Chart
+        title="Volume per week (tez)"
+        data={weekly}
+        xKey="week"
+        height={200}
+        series={[{ key: 'volume', label: 'Volume', color: VOLUME_COLOR }]}
+      />
 
-          <Chart
-            title="Weekly sales"
-            data={data.weekly}
-            xKey="week"
-            series={[
-              { key: 'primaryCount', label: 'Primary', color: PRIMARY_COLOR },
-              {
-                key: 'secondaryCount',
-                label: 'Secondary',
-                color: SECONDARY_COLOR,
-              },
-            ]}
-          />
-        </>
-      )}
+      <div className={styles.card}>
+        <div className={styles.card_head}>Where they sold</div>
+        <ul className={styles.rank_list}>
+          {venues.map((venue) => (
+            <li key={venue.key} className={styles.rank_row}>
+              <span className={styles.rank_name}>{venue.label}</span>
+              <span className={styles.rank_count}>
+                {venue.count.toLocaleString()} sales · {tez(venue.volume)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }
