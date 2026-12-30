@@ -32,6 +32,29 @@ function freeSlot() {
   else active -= 1
 }
 
+// Every answer tells which level TzKT is at and which one it knows of, so
+// nobody has to ask for it.
+let levels: { level?: number; known?: number } = {}
+const listeners = new Set<() => void>()
+
+export const getTzktLevels = () => levels
+
+export function subscribeTzktLevels(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** Remember the levels in the headers of a TzKT answer. */
+export function readTzktLevels(headers: { get(name: string): unknown }) {
+  const level = Number(headers.get('tzkt-level'))
+  const known = Number(headers.get('tzkt-known-level'))
+  if (!level || (level === levels.level && known === levels.known)) return
+  levels = { level, known }
+  listeners.forEach((listener) => listener())
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Fetch a TzKT url, queued and retried, and return the parsed body. */
@@ -45,6 +68,7 @@ export async function tzktFetch<T>(url: string): Promise<T> {
       freeSlot()
     }
 
+    readTzktLevels(res.headers)
     if (res.ok) return res.json() as Promise<T>
 
     const last = attempt + 1 >= MAX_ATTEMPTS

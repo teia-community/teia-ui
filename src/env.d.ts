@@ -23,7 +23,8 @@ interface ImportMetaEnv {
     | 'IPFS'
     | 'DWEB'
     | 'NFTSTORAGE'
-  readonly VITE_TEZOS_RPC: string
+  /** comma-separated RPC nodes, the first one is the default */
+  readonly VITE_TEZOS_RPC_NODES: string
   /** WalletConnect (Reown) project ID; only used on VITE_WALLETCONNECT_ORIGINS */
   readonly VITE_WALLETCONNECT_PROJECT_ID: string
   /** comma-separated origins the project ID is registered for */
