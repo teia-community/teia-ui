@@ -18,6 +18,7 @@ import {
   subscribeWithSelector,
 } from 'zustand/middleware'
 import { useLocalSettings } from './localSettingsStore'
+import { nodeErrorText } from '@utils/node-error.mjs'
 import { NetworkType } from '@ecadlabs/beacon-types'
 import { getUser, getTokenInformationOnCollect, GetUserMetadata } from '@data/api'
 import type { RPC_NODES } from './localSettingsStore'
@@ -197,6 +198,38 @@ Tezos.setWalletProvider(wallet)
 /** Update the Tezos toolkit RPC provider after a successful sync with a new node. */
 export const updateRpcProvider = (rpcUrl: string) => {
   Tezos.setRpcProvider(rpcUrl)
+}
+
+// Another node in the settings is used right away, without a reload
+useLocalSettings.subscribe(
+  (st) => String(st.getRpcNode()),
+  (rpcUrl) => {
+    if (rpcUrl.startsWith('http')) updateRpcProvider(rpcUrl)
+  }
+)
+
+/** Runs a request to the node, with a clear error when the node is the problem. */
+const askNode = async <T>(request: () => Promise<T>): Promise<T> => {
+  try {
+    return await request()
+  } catch (e) {
+    throw new Error(nodeErrorText(e, getRpc(), true) ?? (e as Error).message, {
+      cause: e,
+    })
+  }
+}
+
+/** Throws when the node doesn't work, to find out before uploading files. */
+export const checkNode = () => askNode(() => Tezos.rpc.getBlockHeader())
+
+/** The contract for an operation. Shows the error, so the popup can't hang. */
+const getContract = async (title: string, address: string) => {
+  try {
+    return await askNode(() => Tezos.wallet.at(address))
+  } catch (e) {
+    useModalStore.getState().showError(title, e)
+    throw e
+  }
 }
 
 // Passive listener — keeps activeAddress in sync with Beacon events.
@@ -448,7 +481,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
         registry: async (alias, metadata_cid) => {
           const handleOp = get().handleOp
           const subjktAddressOrProxy = get().proxyAddress || SUBJKT_CONTRACT
-          const contract = await Tezos.wallet.at(subjktAddressOrProxy)
+          const contract = await getContract('Editing Profile', subjktAddressOrProxy)
           const op = contract.methodsObject.registry({
             metadata: stringToBytes(`ipfs://${metadata_cid}`),
             subjkt: stringToBytes(alias),
@@ -465,7 +498,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
           if (proxyAddress) {
             /* collab contract swap case */
-            const proxyContract = await Tezos.wallet.at(proxyAddress)
+            const proxyContract = await getContract('Swap', proxyAddress)
             const collabSwapCall = await createLambdaSwapCall(
               proxyContract,
               MAIN_MARKETPLACE_CONTRACT,
@@ -490,8 +523,8 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
           const objktsAddress = HEN_CONTRACT_FA2
           const [objktsContract, marketplaceContract] = await Promise.all([
-            Tezos.wallet.at(objktsAddress),
-            Tezos.wallet.at(MAIN_MARKETPLACE_CONTRACT),
+            getContract('Swap', objktsAddress),
+            getContract('Swap', MAIN_MARKETPLACE_CONTRACT),
           ])
 
           try {
@@ -525,7 +558,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
           console.debug('Using', objktsOrProxy, 'for burn')
 
-          const contract = await Tezos.wallet.at(objktsOrProxy)
+          const contract = await getContract('Burn', objktsOrProxy)
           const batch = contract.methodsObject.transfer([
             {
               from_: addressFrom,
@@ -658,7 +691,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
             const preparedCancel = packData(data, teiaCancelSwapSchema)
             const { packed } = await Packer.packData(preparedCancel)
-            const contract = await Tezos.wallet.at(proxyAddress)
+            const contract = await getContract('Cancel Swap', proxyAddress)
 
             const batch = contract.methodsObject.execute({
               lambda: teiaCancelSwapLambda,
@@ -672,7 +705,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           }
 
           /* Marketplace without collab case OR collab on V1/V2 marketplace */
-          const contract = await Tezos.wallet.at(proxyAddress || contract_address)
+          const contract = await getContract('Cancel Swap', proxyAddress || contract_address)
           const batch = contract.methodsObject.cancel_swap(swap_id)
           return handleOp(batch, 'Cancel Swap', {
             amount: 0,
@@ -724,9 +757,9 @@ export const useUserStore = createWithEqualityFn<UserState>()(
 
           const [objktsContract, marketplaceContract, mainMarketplaceContract] =
             await Promise.all([
-              Tezos.wallet.at(HEN_CONTRACT_FA2),
-              Tezos.wallet.at(swap.contract_address),
-              Tezos.wallet.at(MAIN_MARKETPLACE_CONTRACT),
+              getContract(title, HEN_CONTRACT_FA2),
+              getContract(title, swap.contract_address),
+              getContract(title, MAIN_MARKETPLACE_CONTRACT),
             ])
 
           const list: WalletParamsWithKind[] = [
@@ -768,7 +801,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           console.debug('CID', cid)
           step('Mint', 'minting OBJKT', true)
 
-          const contract = await Tezos.wallet.at(proxyAddress || MARKETPLACE_CONTRACT_V1)
+          const contract = await getContract('Mint', proxyAddress || MARKETPLACE_CONTRACT_V1)
           const mint_batch = contract.methodsObject.mint_OBJKT({
             address: tz,
             amount,
