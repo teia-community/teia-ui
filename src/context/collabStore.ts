@@ -14,12 +14,13 @@ import {
 import { useModalStore } from './modalStore'
 import { Tezos, useUserStore } from './userStore'
 import { MichelsonMap } from '@taquito/michelson-encoder'
+import { OpKind } from '@taquito/taquito'
 import { packData, Packer } from '@utils/swap'
 interface CollabState {
   originatedContract?: string
   originationOpHash?: string
   findOriginatedContractFromOpHash: (hash: string) => void
-  sign: (objktID: string) => void
+  sign: (objkt_ids: string[]) => Promise<string | undefined>
 }
 
 export const useCollabStore = createWithEqualityFn<CollabState>()(
@@ -54,18 +55,24 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
             })
         },
 
-        sign: async (objkt_id) => {
+        sign: async (objkt_ids) => {
           const handleOp = useUserStore.getState().handleOp
           const step = useModalStore.getState().step
+          const showError = useModalStore.getState().showError
           step('Signing OBJKT', 'Waiting for wallet', true)
-          const contract = await Tezos.wallet.at(SIGNING_CONTRACT)
 
-          const op = contract.methodsObject.sign(objkt_id)
-
-          return await handleOp(op, 'Signing OBJKT', {
-            amount: 0,
-            storageLimit: 310,
-          })
+          try {
+            const contract = await Tezos.wallet.at(SIGNING_CONTRACT)
+            const list = objkt_ids.map((objkt_id) => ({
+              kind: OpKind.TRANSACTION as const,
+              ...contract.methodsObject
+                .sign(objkt_id)
+                .toTransferParams({ amount: 0, storageLimit: 310 }),
+            }))
+            return await handleOp(Tezos.wallet.batch(list), 'Signing OBJKT')
+          } catch (e) {
+            showError('Signing OBJKT', e)
+          }
         },
         originateProxy: async (participantData: any) => {
           const step = useModalStore.getState().step
