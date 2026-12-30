@@ -67,7 +67,7 @@ async function withMetadataSlot<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-function resolveMetadata(
+export function resolveMetadata(
   metadataHex: string | null | undefined,
   channelId: string
 ): Promise<ChannelMetadata> {
@@ -87,7 +87,7 @@ function resolveMetadata(
  * metadata is the two participants, so the IPFS document is not needed for
  * inbox lists; the channel page still reads it.
  */
-function dmParticipants(
+export function dmParticipants(
   creator: string,
   admins: Set<string> | undefined,
   accessMode: ChannelAccessMode,
@@ -176,7 +176,7 @@ async function parseMessage(
   }
 }
 
-function accessModeFromMichelson(
+export function accessModeFromMichelson(
   variant: Record<string, unknown> | undefined
 ): ChannelAccessMode {
   if (!variant) return 'unrestricted'
