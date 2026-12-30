@@ -15,7 +15,11 @@ on:
       - 'vite.config.js'
 
 
-concurrency: preview-${{ github.ref }}
+# A new push to a PR, or closing it, cancels the preview still being built.
+# Not github.ref: that is a different one once the PR is merged.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   check_access:
@@ -52,7 +56,9 @@ jobs:
       - name: ⏬ Checkout
         uses: actions/checkout@v6
         
+      # closing a PR only removes its preview, so there is nothing to build
       - name: Use Node.js ${{ matrix.node-version }}
+        if: github.event.action != 'closed'
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
@@ -60,6 +66,7 @@ jobs:
           cache: 'npm'
           
       - name: ⚙️ Install and Build
+        if: github.event.action != 'closed'
         run: |
           export GH_BASE_URL="/teia-ui/previews/pr-${{ github.event.pull_request.number }}/"
           npm ci
