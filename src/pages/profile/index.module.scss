@@ -50,6 +50,9 @@
 
   .info {
     grid-area: Details;
+    // a long name or link wraps, instead of making the page wider
+    min-width: 0;
+    overflow-wrap: anywhere;
     .user {
       font-size: 24px;
       @include respond-to('desktop') {
