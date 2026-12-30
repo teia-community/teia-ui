@@ -74,8 +74,17 @@
   }
   .socials {
     display: flex;
-    width: fit-content;
-    margin-top: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    // what is left next to the picture on a phone
+    max-width: calc(100vw - 168px);
+    margin: 8px 0;
+
+    svg {
+      display: block;
+    }
   }
   @include respond-to('desktop') {
     grid-template-columns: 1fr 2fr;
@@ -197,27 +206,13 @@
   text-decoration: underline;
 }
 
-span[data-tooltip].top {
-  &:before,
-  &:after {
-    transform: translate(-50%, 10px);
-  }
-  &:hover:after,
-  &:hover:before {
-    transform: translate(-50%, 0px);
-  }
-}
-
 span[data-tooltip] {
   position: relative;
   &:after,
   &:before {
+    // not just hidden, that would still make the page wider on phones
+    display: none;
     position: absolute;
-    visibility: hidden;
-    opacity: 1;
-    transition:
-      transform 200ms ease,
-      opacity 200ms;
     z-index: 100;
   }
   &:before {
@@ -241,8 +236,7 @@ span[data-tooltip] {
   }
   &:hover:after,
   &:hover:before {
-    visibility: visible;
-    opacity: 1;
+    display: block;
     transform: translate(-50%, 0px);
   }
 }

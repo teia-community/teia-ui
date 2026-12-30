@@ -18,10 +18,14 @@
 }
 
 .banner {
-  width: 100%;
+  position: relative;
+  // edge to edge, over the side padding of the page
+  width: calc(100% + 30px);
+  @media screen and (min-width: 1215px) {
+    width: 100%;
+  }
   background-color: var(--text-color);
   z-index: 1400;
-  top: 0;
   color: var(--background-color);
   a {
     font-size: $font-xsmall;
@@ -38,32 +42,43 @@
 }
 .close {
   position: absolute;
-  top: 13px;
-  right: 20px;
+  top: 12px;
+  right: 15px;
+}
+.inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  max-width: var(--max-width-internal);
+  margin: 0 auto;
+  padding: 8px 47px 8px 15px;
+  @media screen and (min-width: 1215px) {
+    padding-left: 0;
+  }
+
+  // more specific than the markdown styles
+  .content p,
+  .content h2 {
+    margin: 0;
+  }
 }
 .content {
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: center;
-  height: 100%;
+  gap: 4px 20px;
   width: 100%;
-  padding-right: 32px;
-  max-width: 100%;
-  @include respond-to('phone') {
-    /*width: 50%;*/
-    max-width: var(--max-width-internal);
-  }
   @include respond-to('desktop') {
-    /*width: 50%;*/
-    margin: 0 auto;
+    flex-direction: row;
+    align-items: center;
   }
-
-  a {
-    color: var(--background-color);
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-    @media (min-width: 769px) {
-      display: inline-block;
-    }
+}
+.inner a {
+  color: var(--background-color);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  @media (min-width: 769px) {
+    display: inline-block;
   }
 }
