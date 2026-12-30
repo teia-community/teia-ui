@@ -214,9 +214,25 @@ const router = createBrowserRouter(
 
         <Route path="kt/:address" element={<Display />}>
           <Route index element={<CollabDisplay />} />
+          <Route
+            path="collection"
+            element={
+              <CollabDisplay>
+                <Collections />
+              </CollabDisplay>
+            }
+          />
         </Route>
         <Route path="collab/:name" element={<Display />}>
           <Route index element={<CollabDisplay />} />
+          <Route
+            path="collection"
+            element={
+              <CollabDisplay>
+                <Collections />
+              </CollabDisplay>
+            }
+          />
         </Route>
         <Route exact path="about" element={<About />} />
         <Route path="donate/*" element={<Donate />} />
