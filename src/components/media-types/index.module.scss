@@ -107,4 +107,18 @@
       opacity: 0.5;
     }
   }
+
+  // there is no hover on touch screens
+  @media (hover: none), (pointer: coarse) {
+    &:not(.fullscreen) .icon {
+      opacity: 1;
+    }
+    &.fullscreen .icon {
+      opacity: 0.5;
+    }
+  }
+
+  .icon:focus-visible {
+    opacity: 1;
+  }
 }
