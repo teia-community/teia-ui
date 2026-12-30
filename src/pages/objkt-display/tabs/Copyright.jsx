@@ -2,6 +2,7 @@ import { Container } from '@atoms/layout'
 import { useEffect, useState } from 'react'
 import '../style.css'
 import { HashToURL } from '@utils'
+import { licenseDocument } from '@utils/documents.mjs'
 import { useObjktDisplayContext } from '..'
 import { fetchTokenCopyrights, fetchCreatorAliases } from '@data/swr'
 import axios from 'axios'
@@ -106,7 +107,7 @@ export const Copyright = () => {
     axios
       .get(url)
       .then((response) => {
-        setLicenseData(response.data)
+        setLicenseData(licenseDocument(response.data))
         setHasError(false)
       })
       .catch((error) => {

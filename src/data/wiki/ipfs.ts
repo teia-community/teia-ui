@@ -3,13 +3,14 @@
 // Pages are stored on the MSG_IPFS_PROXY. We need to add ipfs:// to the CID on the contract
 
 import { fetchMsgIpfsJson, uploadMsgJsonToIPFS } from '@data/messaging/ipfs'
+import { wikiDocument } from '@utils/documents.mjs'
 import type { WikiPageContent } from './types'
 
 export const WIKI_SCHEMA_VERSION = 1
 
 /** Fetch and parse a page document from IPFS by its CID. */
 export async function fetchPageContent(cid: string): Promise<WikiPageContent> {
-  return fetchMsgIpfsJson<WikiPageContent>(cid)
+  return wikiDocument(await fetchMsgIpfsJson(cid)) as WikiPageContent
 }
 
 /**

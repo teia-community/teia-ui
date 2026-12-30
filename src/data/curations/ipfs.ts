@@ -2,6 +2,7 @@
 
 import { uploadMsgJsonToIPFS } from '@data/messaging/ipfs'
 import { HashToURL } from '@utils'
+import { curationDocument } from '@utils/documents.mjs'
 import type {
   ChannelRef,
   CurationContent,
@@ -51,14 +52,7 @@ export async function fetchCurationContent(
 ): Promise<CurationContent> {
   const res = await fetch(curationIpfsUrl(cid))
   if (!res.ok) throw new Error(`Curation doc ${cid}: HTTP ${res.status}`)
-  const doc = (await res.json()) as CurationContent
-  return {
-    ...doc,
-    tokens: doc.tokens ?? [],
-    tags: doc.tags ?? [],
-    channels: doc.channels ?? [],
-    events: doc.events ?? [],
-  }
+  return curationDocument(await res.json()) as CurationContent
 }
 
 export function buildCurationDocument({

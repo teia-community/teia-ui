@@ -399,7 +399,8 @@ export const Identicon = ({
   className,
 }: IdenticonProps) => {
   const resolvedLogo = useMemo(() => {
-    if (logo) {
+    // From the profile document, so it can be anything
+    if (logo && typeof logo === 'string') {
       if (logo.startsWith('ipfs://')) {
         return HashToURL(logo, 'CDN', { size: 'raw' })
       }

@@ -7,6 +7,7 @@ import {
   uploadMsgFileToIPFS,
   uploadMsgJsonToIPFS,
 } from '@data/messaging/ipfs'
+import { eventDocument } from '@utils/documents.mjs'
 import { eventColorHex } from './colors'
 import type {
   CalendarChannelRef,
@@ -33,10 +34,12 @@ export function fetchEventContent(
   const key = cid.replace('ipfs://', '')
   const cached = docCache.get(key)
   if (cached) return cached
-  const doc = fetchMsgIpfsJson<CalendarEventContent>(cid).catch((err) => {
-    docCache.delete(key)
-    throw err
-  })
+  const doc = fetchMsgIpfsJson(cid)
+    .then((json) => eventDocument(json) as CalendarEventContent)
+    .catch((err) => {
+      docCache.delete(key)
+      throw err
+    })
   docCache.set(key, doc)
   return doc
 }
