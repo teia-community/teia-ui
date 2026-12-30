@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PATH } from '@constants'
-import {
-  useCurationContent,
-  useCurationCardToken,
-  tokenThumb,
-} from '@data/curations'
+import { useCurationContent, useCurationTokenCover } from '@data/curations'
 import CurationCover from './CurationCover'
 import styles from '@style'
 
@@ -18,19 +14,8 @@ export default function CurationCard({ curation, tourTarget }) {
 
   const cover = content?.cover_image
   const showCover = Boolean(cover) && !coverFailed
-  const thumb = content?.cover_thumbnail
-    ? tokenThumb(content.cover_thumbnail)
-    : ''
-
-  // Only fetch the first token when there's no cover to show.
-  const firstRef =
-    !showCover && !thumb && tokenCount > 0 ? content.tokens[0] : undefined
-  const { data: firstToken } = useCurationCardToken(firstRef)
-  const firstThumb = firstToken
-    ? tokenThumb(firstToken.display_uri || firstToken.thumbnail_uri)
-    : ''
-
-  const fallbackThumb = thumb || firstThumb
+  // Only look up the token when there's no uploaded cover to show.
+  const tokenCover = useCurationTokenCover(showCover ? undefined : content)
 
   return (
     <Link
@@ -45,10 +30,10 @@ export default function CurationCard({ curation, tourTarget }) {
           alt={title}
           onError={() => setCoverFailed(true)}
         />
-      ) : fallbackThumb ? (
+      ) : tokenCover ? (
         <img
           className={styles.cover}
-          src={fallbackThumb}
+          src={tokenCover}
           alt={title}
           loading="lazy"
         />

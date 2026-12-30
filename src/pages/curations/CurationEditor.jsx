@@ -20,7 +20,6 @@ import {
   updateCuration,
   tokenKey,
   pickerThumb,
-  tokenThumb,
   normalizeFee,
   MAX_FEE_TEZ,
   MAX_FEE_PERCENT,
@@ -582,11 +581,11 @@ export default function CurationEditor() {
               />
             ) : (
               featuredToken &&
-              tokenThumb(coverUriOf(featuredToken)) && (
+              pickerThumb(featuredToken) && (
                 <img
                   className={styles.cover}
                   style={{ maxWidth: 200, aspectRatio: '1 / 1' }}
-                  src={tokenThumb(coverUriOf(featuredToken))}
+                  src={pickerThumb(featuredToken)}
                   alt="cover"
                 />
               )

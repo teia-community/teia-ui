@@ -12,7 +12,7 @@ import {
   useCurationContent,
   useCurationTokens,
   useCurationRoles,
-  tokenThumb,
+  useCurationTokenCover,
   setCurationHidden,
   setCurationModerated,
 } from '@data/curations'
@@ -50,6 +50,8 @@ export default function CurationDetail() {
   const { curation, isLoading } = useCuration(curationId)
   const { data: content } = useCurationContent(curation?.cid)
   const { data: tokens } = useCurationTokens(content?.tokens)
+  const showCover = Boolean(content?.cover_image) && !coverFailed
+  const tokenCover = useCurationTokenCover(showCover ? undefined : content)
   const { data: roles } = useCurationRoles(address)
   const { data: profiles = {} } = useUserProfiles(
     curation?.owner ? [curation.owner] : []
@@ -104,10 +106,6 @@ export default function CurationDetail() {
   const title = content?.title || `Curation ${curation.id}`
   const tokenCount = content?.tokens?.length ?? 0
   const cover = content?.cover_image
-  const showCover = Boolean(cover) && !coverFailed
-  const headerThumb = content?.cover_thumbnail
-    ? tokenThumb(content.cover_thumbnail)
-    : tokenThumb(tokens?.[0]?.display_uri || tokens?.[0]?.thumbnail_uri)
 
   const hasMusic = (tokens || []).some(isPlayable)
   const playerPath = `${PATH.CURATIONS}/${curation.id}/play`
@@ -128,10 +126,10 @@ export default function CurationDetail() {
                   alt={title}
                   onError={() => setCoverFailed(true)}
                 />
-              ) : headerThumb ? (
+              ) : tokenCover ? (
                 <img
                   className={styles.detail_cover}
-                  src={headerThumb}
+                  src={tokenCover}
                   alt={title}
                 />
               ) : null}

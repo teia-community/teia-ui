@@ -1,7 +1,11 @@
 import useSWR from 'swr'
 import { request, gql } from 'graphql-request'
 import { BaseTokenFieldsFragment } from '@data/api'
-import type { CurationToken } from './types'
+import { useLocalSettings } from '@context/localSettingsStore'
+import { thumbnailOf } from '@utils/token'
+import { tokenThumb } from './ipfs'
+import { tokenKey } from './search'
+import type { CurationContent, CurationToken } from './types'
 
 const TOKENS_BY_REF = gql`
   ${BaseTokenFieldsFragment}
@@ -57,35 +61,64 @@ export function useCurationTokens(refs: CurationToken[] | undefined) {
   })
 }
 
-const CARD_TOKEN_QUERY = gql`
-  query CurationCardToken($fa2: String!, $id: String!) {
-    tokens(
-      where: { fa2_address: { _eq: $fa2 }, token_id: { _eq: $id } }
-      limit: 1
-    ) {
+const COVER_TOKEN_QUERY = gql`
+  query CurationCoverToken($where: tokens_bool_exp!) {
+    tokens(where: $where, limit: 1) {
       fa2_address
       token_id
       display_uri
       thumbnail_uri
+      teia_meta {
+        preview_uri
+      }
     }
   }
 `
 
+const whereToken = (ref: CurationToken) => ({
+  fa2_address: { _eq: ref.fa2_address },
+  token_id: { _eq: ref.token_id },
+})
+
 /**
- * The fallback cover for a curation card that has
- * neither a cover_image nor a stored cover_thumbnail.
+ * Picture of the token that is the cover of a curation: the one its
+ * cover_thumbnail came from, else the first token. The stored cover_thumbnail
+ * is the full size image, so it is only used when no token matches it.
  */
-export function useCurationCardToken(ref: CurationToken | undefined) {
-  return useSWR(
-    ref ? `curations:cardtoken:${ref.fa2_address}:${ref.token_id}` : null,
+export function useCurationTokenCover(
+  content: CurationContent | undefined
+): string {
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
+  const uri = content?.cover_thumbnail
+  const refs = content?.tokens ?? []
+
+  const { data: token, error } = useSWR(
+    refs.length
+      ? `curations:cover:${uri || tokenKey(refs[0])}:${refs.length}`
+      : null,
     async () => {
+      const where = uri
+        ? {
+            _or: refs.map(whereToken),
+            _and: {
+              _or: [
+                { display_uri: { _eq: uri } },
+                { thumbnail_uri: { _eq: uri } },
+              ],
+            },
+          }
+        : whereToken(refs[0])
       const data = await request(
         import.meta.env.VITE_TEIA_GRAPHQL_API,
-        CARD_TOKEN_QUERY,
-        { fa2: ref!.fa2_address, id: ref!.token_id }
+        COVER_TOKEN_QUERY,
+        { where }
       )
       return data.tokens?.[0] ?? null
     },
     { revalidateOnFocus: false, dedupingInterval: 60_000 }
   )
+
+  if (token) return thumbnailOf(token, imgproxy)
+  const isLoading = refs.length > 0 && token === undefined && !error
+  return isLoading ? '' : tokenThumb(uri)
 }
