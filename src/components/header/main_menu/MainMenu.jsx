@@ -167,7 +167,13 @@ export const MainMenu = () => {
             { label: 'Edit Profile', route: 'subjkt', need_sync: true },
             { label: 'Settings', route: 'settings' },
             ...(hasV1Swaps
-              ? [{ label: 'Old Swaps', route: 'v1-swaps', need_sync: true }]
+              ? [
+                  {
+                    label: 'Recover OBJKTs',
+                    route: 'v1-swaps',
+                    need_sync: true,
+                  },
+                ]
               : []),
             ...(canModerate
               ? [{ label: 'Moderation', route: 'moderation', need_sync: true }]

@@ -68,9 +68,9 @@ export default function V1Swaps() {
   }
 
   return (
-    <Page title="Old hicetnunc swaps">
+    <Page title="Recover your OBJKTs">
       <Container>
-        <h1>Old hicetnunc swaps</h1>
+        <h1>Recover your OBJKTs</h1>
         <div className={styles.description}>
           <p>
             In June 2021 a bug in the first hicetnunc marketplace was used to
