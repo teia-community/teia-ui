@@ -21,7 +21,7 @@ import { orderBy } from 'lodash'
 const TOUR = [
   {
     target: 'filters',
-    text: `Everything this user minted, newest first. ${FILTERS_TEXT}`,
+    text: `Everything this user minted, newest first, with the collabs signed by everyone in them. ${FILTERS_TEXT}`,
     align: 'right',
   },
   VIEW_MODE_STEP,
@@ -70,16 +70,9 @@ export default function Creations() {
         maxItems={null}
         extractTokensFromResponse={(data, { postProcessTokens }) => {
           const tokens = data.artist_tokens
-          const collab_tokens = data.artist_single_collabs
-            .map((collab) => {
-              if (collab?.split_contract?.created_tokens) {
-                if (collab.split_contract.shareholders.length === 1) {
-                  return collab?.split_contract?.created_tokens
-                }
-              }
-              return []
-            })
-            .flat()
+          const collab_tokens = data.artist_collabs.flatMap(
+            (collab) => collab?.split_contract?.created_tokens || []
+          )
 
           return postProcessTokens(
             orderBy([...tokens, ...collab_tokens], ['minted_at'])
@@ -133,15 +126,12 @@ export default function Creations() {
                   seller_address
                 }
               }
-              artist_single_collabs: teia_shareholders(
+              artist_collabs: teia_shareholders(
                 where: { 
                   shareholder_address: { _eq: $address}, 
                   holder_type: { _eq: "core_participant" } 
                 }) {
                 split_contract{
-                  shareholders(where:{holder_type:{_eq:"core_participant"}}) {
-                    shareholder_address
-                  }
                   created_tokens(where:{editions:{_gt:"0"}, teia_meta:{is_signed:{_eq:true}}}){
                     ...baseTokenFields
                     listings(where: {status: {_eq: "active"}}, order_by: {price: asc}) {
