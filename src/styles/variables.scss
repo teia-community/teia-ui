@@ -14,7 +14,8 @@ $letter-spacing: 0.015em;
 :root {
   // COMMON
   --text-font: 'Iosevka', 'IBM Plex Mono', 'Courier New', monospace;
-  --body-transition: background-color #{$theme-duration} ease-out,
+  --body-transition:
+    background-color #{$theme-duration} ease-out,
     color #{$theme-duration} ease-out;
   --max-width: 1800px;
   --max-width-internal: 1200px;

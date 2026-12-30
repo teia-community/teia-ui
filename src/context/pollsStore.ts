@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -19,7 +19,7 @@ interface PollsState {
   createPoll: (question: string, description: string, voteWeightMethod: string, votePeriod: string, options: string[], callback?: any) => OperationReturn
 }
 
-export const usePollsStore = create<PollsState>()(
+export const usePollsStore = createWithEqualityFn<PollsState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

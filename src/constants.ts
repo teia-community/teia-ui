@@ -154,8 +154,10 @@ export const FEED_LIST = [
   'Recent Sales',
   'Random',
   'New OBJKTs',
+  '1/1 OBJKTs',
   'Friends',
-  'Quake Aid',
+  '🇲🇦 Quake Aid Morocco',
+  '🇹🇷🇸🇾 Quake Aid Turkey/Syria',
   '🇵🇸 Tez4Pal',
   '🇺🇦 Ukraine',
   '🇵🇰 Pakistan',
@@ -564,6 +566,8 @@ export const LANGUAGES_OPTIONS = Object.keys(LANGUAGES).map((k) => {
 
 export const METADATA_CONTENT_RATING_MATURE = 'mature'
 export const METADATA_ACCESSIBILITY_HAZARDS_PHOTOSENS = 'flashing'
+export const CONTENT_WARNINGS_WIKI =
+  'https://github.com/teia-community/teia-docs/wiki/Accessibility-Filters'
 
 //- Collab
 
@@ -656,7 +660,7 @@ export const mockData = [
 ]
 
 export const createProxySchema = `
-(map address (pair (bool %isCore) (nat %share))))
+(map address (pair (bool %isCore) (nat %share)))
 `
 
 export const teiaSwapSchema = `

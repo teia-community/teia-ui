@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -46,7 +46,7 @@ interface DaoState {
   claimTokens: () => OperationReturn
 }
 
-export const useDaoStore = create<DaoState>()(
+export const useDaoStore = createWithEqualityFn<DaoState>()(
   subscribeWithSelector(
     persist(
       (set, get) => ({

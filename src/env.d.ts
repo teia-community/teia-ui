@@ -24,6 +24,10 @@ interface ImportMetaEnv {
     | 'DWEB'
     | 'NFTSTORAGE'
   readonly VITE_TEZOS_RPC: string
+  /** WalletConnect (Reown) project ID; only used on VITE_WALLETCONNECT_ORIGINS */
+  readonly VITE_WALLETCONNECT_PROJECT_ID: string
+  /** comma-separated origins the project ID is registered for */
+  readonly VITE_WALLETCONNECT_ORIGINS: string
 }
 
 interface ImportMeta {

@@ -39,6 +39,12 @@ export const MidiComponent = ({
     }
   }, [play])
 
+  // the player does not stop by itself when it is removed from the page
+  useEffect(() => {
+    const player = audioPlayer.current
+    return () => player?.stop()
+  }, [])
+
   useEffect(() => {
     if (previewUri || artifactUri) {
       processMidiData(previewUri ? previewUri : artifactUri, currentVolume)
@@ -62,8 +68,11 @@ export const MidiComponent = ({
         setDisableVolumeControl(true)
       })
 
-      audioPlayer.current.addEventListener('stop', () => {
+      audioPlayer.current.addEventListener('stop', (e) => {
         setDisableVolumeControl(false)
+        // some notes keep sounding after a stop; wait for the last scheduled ones
+        const { polySynth } = e.target.player
+        setTimeout(() => polySynth.releaseAll(), 200)
       })
     }
   }, [audioPlayer.current])
@@ -71,10 +80,6 @@ export const MidiComponent = ({
   return displayView ? (
     <div className={styles.container}>
       <img src={displayUri} alt={`cover for midi nft`} />
-
-      <i>
-        Please manually stop midi player before navigating out of this page.
-      </i>
 
       <div className={styles.player_container}>
         <midi-player
@@ -119,13 +124,7 @@ export const MidiComponent = ({
 
       <Button className={styles.button} onClick={togglePlay}>
         {play ? (
-          <div className={styles.playerButton}>
-            <PauseIcon fill="var(--gray-10)" width={64} height={64} />
-            <i>
-              Please manually stop midi player before navigating away from this
-              page.
-            </i>
-          </div>
+          <PauseIcon fill="var(--gray-10)" width={64} height={64} />
         ) : (
           <PlayIcon fill="var(--gray-10)" width={64} height={64} />
         )}

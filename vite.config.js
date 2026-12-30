@@ -1,12 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import viteTsconfigPaths from 'vite-tsconfig-paths'
 import svgrPlugin from 'vite-plugin-svgr'
 import path from 'path'
-import eslintPlugin from 'vite-plugin-eslint'
-import { splitVendorChunkPlugin } from 'vite'
+import eslintPlugin from 'vite-plugin-eslint2'
 import { copySync } from 'fs-extra'
-import rollupNodePolyFill from 'rollup-plugin-polyfill-node'
 import mdPlugin from 'vite-plugin-markdown'
 import child_process from 'child_process'
 import { ViteEjsPlugin } from 'vite-plugin-ejs'
@@ -79,7 +76,7 @@ export default defineConfig(({ mode }) => {
   let prod_plugs = []
 
   if (prod) {
-    prod_plugs.push(eslintPlugin())
+    prod_plugs.push(eslintPlugin({ build: true, dev: false }))
   }
 
   return {
@@ -89,10 +86,11 @@ export default defineConfig(({ mode }) => {
     plugins: [
       ...prod_plugs,
       react(),
-      splitVendorChunkPlugin(),
-      viteTsconfigPaths(),
       // import svg as ReactComponent
-      svgrPlugin(),
+      svgrPlugin({
+        include: '**/*.svg',
+        svgrOptions: { exportType: 'named', namedExport: 'ReactComponent' },
+      }),
       // import md as ReactComponent
       mdPlugin({ mode: 'react' }),
       // our custom plugin
@@ -114,9 +112,17 @@ export default defineConfig(({ mode }) => {
         transformMixedEsModules: true
       },
       outDir: 'build',
+      // Vite 4's default target. Vite 8 defaults to "baseline widely
+      // available" (Safari 16.4+), which ships syntax such as class static
+      // blocks that blank the whole app on older Safari / iOS 15.
+      target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+      // Same browsers, but from Chrome 88: Chrome 87 lacks :is(), and the
+      // CSS minifier then adds :-webkit-any() fallbacks for every selector
+      // list it merges into :is(), which carry higher specificity and flip
+      // which rule wins (e.g. the tab tour "?" grew from 13 to 16px).
+      cssTarget: ['edge88', 'firefox78', 'chrome88', 'safari14'],
       sourcemap: !prod,
       rollupOptions: {
-        plugins: [rollupNodePolyFill()],
         output: {
           // Emit .mjs assets (the pdf.js worker, imported via ?url) as .js
           assetFileNames: (assetInfo) =>
@@ -124,25 +130,22 @@ export default defineConfig(({ mode }) => {
               ? 'assets/[name]-[hash].js'
               : 'assets/[name]-[hash][extname]',
           // manualChunks: processChunks,
-          manualChunks: {
-            contracts: [
-              '@taquito/beacon-wallet',
-              '@taquito/michelson-encoder',
-              '@stablelib/ed25519',
-              '@stablelib/nacl',
-              '@stablelib/x25519-session',
-              '@taquito/taquito',
-            ],
-            pdf: ['react-pdf', 'pdfjs-dist'],
-            ui: [
-              'classnames',
-              'prop-types',
-              'react',
-              'react-router-dom',
-              'react-dom',
-              'framer-motion',
-
-              'zustand',
+          // Rolldown (Vite 8) dropped the object form of manualChunks;
+          // these groups produce the same three chunks.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'contracts',
+                test: /[\\/]node_modules[\\/](@taquito[\\/](beacon-wallet|michelson-encoder|taquito)|@stablelib[\\/](ed25519|nacl|x25519-session))[\\/]/,
+              },
+              {
+                name: 'pdf',
+                test: /[\\/]node_modules[\\/](react-pdf|pdfjs-dist)[\\/]/,
+              },
+              {
+                name: 'ui',
+                test: /[\\/]node_modules[\\/](classnames|prop-types|react|react-router|react-dom|framer-motion|zustand)[\\/]/,
+              },
             ],
           },
         },
@@ -156,6 +159,7 @@ export default defineConfig(({ mode }) => {
       esbuildOptions: {},
     },
     resolve: {
+      tsconfigPaths: true,
       alias: [
         // react-pdf imports the modern pdf.js build, which relies on APIs
         // like Promise.withResolvers that older browsers lack. The legacy

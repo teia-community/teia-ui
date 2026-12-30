@@ -140,8 +140,8 @@ export function useDonationTimeline(
       if (previous && !previous.full) return null
       return contract ? [`donations:${contract}`, sort, pageIndex] : null
     },
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    (_ns: string, _sort: ActivitySort, pageIndex: number) =>
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    ([_ns, _sort, pageIndex]: [string, ActivitySort, number]) =>
       fetchDonationPage(contract, pageIndex * PAGE_SIZE, dir),
     { revalidateFirstPage: false, revalidateOnFocus: false }
   )

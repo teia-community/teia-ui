@@ -1,0 +1,76 @@
+@import '@styles/variables.scss';
+
+.container {
+  width: 100%;
+}
+
+.label {
+  font-weight: 700;
+  letter-spacing: $letter-spacing;
+}
+
+.box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  margin-top: 4px;
+  border: 1px solid var(--border-color);
+
+  &:focus-within {
+    border-color: var(--gray-40);
+  }
+
+  // The forms style their own inputs as separate boxes
+  input {
+    flex: 1 1 160px;
+    width: auto !important;
+    min-width: 0;
+    padding: 4px 0 !important;
+    border: none !important;
+    outline: none;
+    background: transparent;
+    color: var(--text-color);
+    letter-spacing: $letter-spacing;
+
+    &::placeholder {
+      color: inherit;
+      opacity: 0.4;
+    }
+  }
+}
+
+.tags {
+  display: contents;
+  list-style: none;
+}
+
+.tag {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: none;
+  background: var(--gray-15);
+  color: var(--text-color);
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--gray-20);
+    text-decoration: line-through;
+  }
+}
+
+.help {
+  margin: 4px 0 8px;
+  color: var(--text-secondary);
+  font-size: $font-small;
+}
+
+.status {
+  color: var(--text-color);
+  overflow-wrap: anywhere;
+}

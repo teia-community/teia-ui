@@ -1,6 +1,6 @@
 import classnames from 'classnames'
 import styles from '@style'
-import { NavLink, To } from 'react-router-dom'
+import { NavLink, To } from 'react-router'
 import { motion } from 'framer-motion'
 import React from 'react'
 

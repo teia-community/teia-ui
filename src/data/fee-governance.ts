@@ -108,7 +108,7 @@ async function fetchFeeProposals(address: string | null) {
 export function useFeeProposals(address?: string | null) {
   const { data, error } = useSWR<FeeProposal[]>(
     ['fees:governance', address ?? null],
-    (_key: string, voter: string | null) => fetchFeeProposals(voter),
+    ([_key, voter]: [string, string | null]) => fetchFeeProposals(voter),
     { revalidateOnFocus: false, dedupingInterval: 15_000 }
   )
   return { proposals: data ?? [], error, isLoading: !data && !error }

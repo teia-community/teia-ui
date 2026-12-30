@@ -193,6 +193,7 @@ export { default as IndexerStatusIcon } from './indexer_status'
 
 export {
   BurnIcon,
+  CancelIcon,
   GenerativeIcon,
   MintedIcon,
   SwapIcon,

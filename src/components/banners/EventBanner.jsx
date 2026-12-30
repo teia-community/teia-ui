@@ -44,7 +44,9 @@ export const EventBanner = () => {
     <>
       {content && !has_seen_banner && (
         <TopBanner color={config?.color}>
-          <Markdown className={styles.content}>{content}</Markdown>
+          <div className={styles.inner}>
+            <Markdown className={styles.content}>{content}</Markdown>
+          </div>
           <Button
             onClick={() => {
               setHasSeenBanner(true)

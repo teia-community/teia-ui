@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Loading } from '@atoms/loading'
 import { useUserStore } from '@context/userStore'
 import { useChatReadStore } from '@context/chatReadStore'
@@ -108,8 +108,8 @@ export default function TokenComments({ fa2Address, tokenId, isHolder }) {
   const disabledMessage = !address
     ? 'Connect your wallet to comment'
     : isBanned
-    ? 'Sorry, you have been banned from commenting.'
-    : 'Own this token to comment'
+      ? 'Sorry, you have been banned from commenting.'
+      : 'Own this token to comment'
 
   return (
     <div className={styles.container}>

@@ -6,6 +6,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { FormProvider, useForm, useFormState } from 'react-hook-form'
 import { Outlet } from 'react-router'
+import { TourLink } from '@components/tour'
 
 const TABS: TabOptions[] = [
   { title: 'Edit', to: '' },
@@ -47,6 +48,18 @@ export default function Mint() {
     return proxyName || proxyAddress || userInfo?.name || address
   }, [address, proxyAddress, proxyName, userInfo?.name])
 
+  // The store is emptied after a mint, the form has to follow
+  useEffect(
+    () =>
+      useMintStore.subscribe(
+        (st) => st.artifact,
+        (artifact) => {
+          if (!artifact) methods.reset(useMintStore.getState())
+        }
+      ),
+    [methods]
+  )
+
   useEffect(() => {
     async function init() {
       if (address) {
@@ -59,7 +72,9 @@ export default function Mint() {
 
   return (
     <Page title="Mint">
-      <h1>MINT</h1>
+      <h1>
+        MINT <TourLink name="mint" title="How minting works" />
+      </h1>
       <Tabs tabs={tabs} />
       <FormProvider {...methods}>
         <AnimatePresence mode="sync">

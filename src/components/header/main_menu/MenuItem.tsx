@@ -1,6 +1,5 @@
 import { Button } from '@atoms/button'
 import { capitalizeFirstLetter } from '@utils/string'
-import styles from '@style'
 import menuStyles from './index.module.scss'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
@@ -28,9 +27,7 @@ export const MenuItem = ({
 
   return (
     <Button
-      className={`${locked ? styles.disabled : ''} ${
-        className ? className : ''
-      } `}
+      className={`${className ? className : ''} `}
       to={locked ? '/sync' : `/${route}`}
       state={need_sync && address ? `/${route}` : null}
       onTo={() => setCollapsed(true)}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Markdown } from '@components/markdown'
 import { downloadEventICS } from '@utils/calendarDownload'
@@ -95,9 +95,9 @@ export default function CalendarEventCard({
   // so it may hide it and unhide it, unless a moderator has locked it.
   const isMine = Boolean(
     isChain &&
-      event.creator &&
-      roles?.address &&
-      event.creator === roles.address
+    event.creator &&
+    roles?.address &&
+    event.creator === roles.address
   )
   const canToggleHide = isMine && (!event.hidden || !event.modLocked)
 
@@ -125,8 +125,8 @@ export default function CalendarEventCard({
       ? `/calendar/event/${event.slug}`
       : `/calendar/event/chain-${event.eventId}`
     : event.source === 'wp' && event.slug
-    ? `/calendar/event/${event.slug}`
-    : ''
+      ? `/calendar/event/${event.slug}`
+      : ''
   const eventUrl =
     detailPath && typeof window !== 'undefined'
       ? `${window.location.origin}${detailPath}`

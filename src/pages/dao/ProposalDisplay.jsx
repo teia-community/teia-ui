@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { PATH, DAO_GOVERNANCE_CONTRACT } from '@constants'
 import { Page } from '@atoms/layout'
 import { RootErrorBoundary } from '@atoms/error'

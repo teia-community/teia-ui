@@ -305,13 +305,13 @@ export default function EventForm({
       startDate: on
         ? v.startDate.slice(0, 10)
         : v.startDate
-        ? `${v.startDate}T00:00`
-        : v.startDate,
+          ? `${v.startDate}T00:00`
+          : v.startDate,
       endDate: on
         ? v.endDate.slice(0, 10)
         : v.endDate
-        ? `${v.endDate}T00:00`
-        : v.endDate,
+          ? `${v.endDate}T00:00`
+          : v.endDate,
     }))
   }
 
@@ -391,10 +391,10 @@ export default function EventForm({
   const endFieldValue = !enabled
     ? values.endDate
     : seriesEnd
-    ? allDay
-      ? seriesEnd
-      : `${seriesEnd}T${values.startDate.slice(11, 16) || '00:00'}`
-    : ''
+      ? allDay
+        ? seriesEnd
+        : `${seriesEnd}T${values.startDate.slice(11, 16) || '00:00'}`
+      : ''
 
   // Live duplicate-name check
   const titleSlug = slugify(values.title || '')
@@ -1098,8 +1098,8 @@ export default function EventForm({
           {uploadingImages
             ? 'Uploading images…'
             : saving
-            ? 'Saving…'
-            : 'Save event'}
+              ? 'Saving…'
+              : 'Save event'}
         </Button>
       </div>
     </form>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { Identicon } from '@atoms/identicons'
 import { walletPreview } from '@utils/string'

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, Suspense } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
 import { useLocalSettings } from '@context/localSettingsStore'
@@ -25,8 +25,7 @@ import {
   extensionFromMimetype,
 } from '@utils/mint'
 import { tokenSearchCommand } from '../../components/text/TokenSearchCommand'
-import { TagSuggestions } from '@components/tag-suggestions'
-import { appendTag } from '@utils/tag-suggestions.mjs'
+import { TagInput } from '@components/tag-input'
 import { recordRecentTags } from '@utils/recent-tags'
 import MDEditor from '@components/md-editor'
 import styles from './index.module.scss'
@@ -327,19 +326,19 @@ export default function NewPost() {
         </div>
       )}
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-title">
         <label htmlFor="title">Title</label>
         <Input
           id="title"
           type="text"
           placeholder="Give your post a title (optional)"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(_, e) => setTitle(e.target.value)}
           maxLength={500}
         />
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-content">
         <label htmlFor="content">Content</label>
         <div
           className={styles.editor_wrapper}
@@ -385,26 +384,20 @@ export default function NewPost() {
         )}
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-tags">
         <label htmlFor="tags">Tags</label>
-        <Input
-          id="tags"
-          type="text"
-          placeholder="Comma separated, e.g.: art, thoughts, tutorial"
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-        />
-        <TagSuggestions
+        <TagInput
+          placeholder="Example: art, thoughts, tutorial"
           text={content}
           value={tags}
-          onAdd={(tag) => setTags((current) => appendTag(current, tag))}
+          onChange={setTags}
         />
         <small className={styles.hint}>
           The "text" tag will be added automatically
         </small>
       </div>
 
-      <div className={styles.field_row}>
+      <div className={styles.field_row} data-tour="text-editions">
         <div className={styles.field}>
           <label htmlFor="editions">Editions</label>
           <Input
@@ -413,7 +406,7 @@ export default function NewPost() {
             min={1}
             max={MAX_EDITIONS}
             value={editions}
-            onChange={(e) => setEditions(parseInt(e.target.value) || 1)}
+            onChange={(_, e) => setEditions(parseInt(e.target.value) || 1)}
           />
         </div>
 
@@ -425,14 +418,14 @@ export default function NewPost() {
             min={MIN_ROYALTIES}
             max={MAX_ROYALTIES}
             value={royalties}
-            onChange={(e) =>
+            onChange={(_, e) =>
               setRoyalties(parseInt(e.target.value) || MIN_ROYALTIES)
             }
           />
         </div>
       </div>
 
-      <div className={styles.field}>
+      <div className={styles.field} data-tour="text-license">
         <label htmlFor="license">License</label>
         <select
           id="license"
@@ -460,6 +453,7 @@ export default function NewPost() {
           type="submit"
           disabled={isSubmitting || !content.trim()}
           shadow_box
+          data-tour="text-mint"
         >
           {isSubmitting ? 'Minting...' : 'Mint Post'}
         </Button>

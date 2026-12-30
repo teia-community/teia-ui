@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Loading } from '@atoms/loading'
 import { Button } from '@atoms/button'
-import useSettings from '@hooks/use-settings'
+import { useModerationSettings } from '@hooks/use-settings'
 import useActivityFilter from '@hooks/use-activity-filter'
 import useAutoLoadMore from '@hooks/use-auto-load-more'
 import { useTextActivity } from '@data/swr'
@@ -119,7 +119,7 @@ function TextComments({ sort }) {
  * text/plain + text/markdown tokens, plus the comments posted on them.
  */
 export function TextActivityFeed() {
-  const { walletBlockMap } = useSettings()
+  const { walletBlockMap } = useModerationSettings()
   const type = useActivityFilter()
   const market = useActivityFilter()
   const [sort, setSort] = useState('newest')

@@ -7,8 +7,25 @@
   color: red;
 }
 
+.hint {
+  margin: 0.25em 0 0.75em 35px;
+  color: var(--gray-60);
+}
+
 .field {
   margin: 0.382em 0 0 0;
+}
+
+// Outlined like "Suggest keywords", less prominent than Submit
+button.clear_fields {
+  margin: 16px 0;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--gray-40);
+  transition: background 200ms ease;
+
+  &:hover {
+    background: var(--border-color);
+  }
 }
 
 .typed_field {

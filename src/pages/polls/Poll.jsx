@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useSWR from 'swr'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { bytesToString } from '@taquito/utils'
 import { PATH, POLLS_CONTRACT, DAO_TOKEN_DECIMALS } from '@constants'
 import { useUserStore } from '@context/userStore'
@@ -195,8 +195,8 @@ function PollVotesSummary({ poll, userVotedOption, canVote, callback }) {
   const voteScaling = poll.vote_weight_method.linear
     ? DAO_TOKEN_DECIMALS
     : poll.vote_weight_method.quadratic
-    ? Math.pow(DAO_TOKEN_DECIMALS, 0.5)
-    : 1
+      ? Math.pow(DAO_TOKEN_DECIMALS, 0.5)
+      : 1
 
   return (
     <>

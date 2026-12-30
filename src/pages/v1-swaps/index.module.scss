@@ -1,0 +1,70 @@
+@import '@styles/variables.scss';
+
+.description {
+  margin: 0.5rem 0 1.5rem;
+
+  p {
+    margin-bottom: 0.75rem;
+  }
+
+  a {
+    text-decoration: underline;
+  }
+}
+
+.list {
+  margin-top: 1.5rem;
+  border: 1px solid var(--border-color);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+.token {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  img,
+  .placeholder {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    background: var(--gray-10);
+  }
+}
+
+.meta {
+  display: block;
+  font-size: $font-small;
+  color: var(--gray-60);
+}
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: var(--max-width-internal);
+  margin: 1rem auto;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  font-size: $font-small;
+
+  a {
+    text-decoration: underline;
+  }
+}

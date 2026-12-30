@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
 interface CurationDraftStore {
@@ -7,7 +7,7 @@ interface CurationDraftStore {
   clearDraft: (key: string) => void
 }
 
-export const useCurationDraftStore = create<CurationDraftStore>()(
+export const useCurationDraftStore = createWithEqualityFn<CurationDraftStore>()(
   persist(
     (set) => ({
       drafts: {},

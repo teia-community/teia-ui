@@ -1,4 +1,4 @@
-import { useOutletContext, Link } from 'react-router-dom'
+import { useOutletContext, Link } from 'react-router'
 import { PATH, WIKI_INDEX_PAGE_ID } from '@constants'
 import { useWikiPageContent, wikiSeg } from '@data/wiki'
 import { WikiMarkdown } from '@components/wiki'

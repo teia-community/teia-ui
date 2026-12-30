@@ -177,14 +177,14 @@ export function useChainActivity(
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    (
-      _ns: string,
-      _cns: string,
-      _filters: string,
-      _sort: ActivitySort,
-      pageIndex: number
-    ) => fetchChainActivityPage(config, tags, pageIndex * PAGE_SIZE, dir),
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    ([_ns, _cns, _filters, _sort, pageIndex]: [
+      string,
+      string,
+      string,
+      ActivitySort,
+      number,
+    ]) => fetchChainActivityPage(config, tags, pageIndex * PAGE_SIZE, dir),
     { revalidateFirstPage: false, revalidateOnFocus: false }
   )
 
@@ -286,8 +286,8 @@ export function useCopyrightActivity(sort: ActivitySort = 'newest') {
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    (_ns: string, _sort: ActivitySort, pageIndex: number) =>
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    ([_ns, _sort, pageIndex]: [string, ActivitySort, number]) =>
       fetchCopyrightPage(pageIndex * PAGE_SIZE, dir),
     { revalidateFirstPage: false, revalidateOnFocus: false }
   )

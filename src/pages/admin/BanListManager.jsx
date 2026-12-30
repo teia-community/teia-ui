@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { Button } from '@atoms/button'
 import { isTzAddress, walletPreview } from '@utils/string'
 import styles from '@style'

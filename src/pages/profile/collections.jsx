@@ -1,17 +1,29 @@
 import uniqBy from 'lodash/uniqBy'
 import { gql } from 'graphql-request'
 import TokenCollection from '@atoms/token-collection'
-import Filters from './filters'
+import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
+import Tour from '@components/tour'
+import { BackupNotice } from '@components/backup-notice'
+import { V1SwapsNotice } from '@pages/v1-swaps/V1SwapsNotice'
 import { BaseTokenFieldsFragment } from '@data/api'
 
 import { useOutletContext } from 'react-router'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import {
   FILTER_ALL,
   FILTER_PRIMARY,
   FILTER_SECONDARY,
   FILTER_NOT_FOR_SALE,
 } from '@constants'
+
+const TOUR = [
+  {
+    target: 'filters',
+    text: `OBJKTs this wallet holds. ${FILTERS_TEXT}`,
+    align: 'right',
+  },
+  VIEW_MODE_STEP,
+]
 
 export default function Collections() {
   const { showRestricted, overrideProtections, address } = useOutletContext()
@@ -31,6 +43,9 @@ export default function Collections() {
 
   return (
     <>
+      <Tour name="collection" steps={TOUR} />
+      <BackupNotice address={address} title="Is your collection backed up?" />
+      <V1SwapsNotice address={address} />
       <Filters
         filter={filter}
         onChange={setFilter}

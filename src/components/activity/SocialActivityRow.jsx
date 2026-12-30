@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { preview } from '@utils/string'
 import { socialRowSummary } from '@utils/social-activity.mjs'
 import { getTimeAgo } from '@utils/time'

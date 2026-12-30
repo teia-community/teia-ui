@@ -8,11 +8,24 @@ import {
   FILTER_NOT_FOR_SALE,
 } from '@constants'
 import TokenCollection from '@atoms/token-collection'
-import Filters from './filters'
+import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
+import Tour from '@components/tour'
+import { BackupNotice } from '@components/backup-notice'
+import { ModerationNotice } from '@components/moderation-notice'
+import { V1SwapsNotice } from '@pages/v1-swaps/V1SwapsNotice'
 
 import { useOutletContext } from 'react-router'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { orderBy } from 'lodash'
+
+const TOUR = [
+  {
+    target: 'filters',
+    text: `Everything this user minted, newest first. ${FILTERS_TEXT}`,
+    align: 'right',
+  },
+  VIEW_MODE_STEP,
+]
 
 export default function Creations() {
   const { showRestricted, overrideProtections, address } = useOutletContext()
@@ -31,6 +44,10 @@ export default function Creations() {
 
   return (
     <>
+      <Tour name="creations" steps={TOUR} />
+      <ModerationNotice address={address} />
+      <BackupNotice address={address} title="Are your OBJKTs backed up?" />
+      <V1SwapsNotice address={address} />
       <Filters
         filter={filter}
         onChange={setFilter}

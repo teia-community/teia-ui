@@ -4,6 +4,7 @@
 
   [build.environment]
     NODE_OPTIONS = "--max-old-space-size=4096"
+    NODE_VERSION = "24"
 
   [functions]
     directory = "functions"

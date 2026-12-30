@@ -1,4 +1,5 @@
 export { NewObjktsFeed } from './new-objkts-feed'
+export { OneOfOneFeed } from './one-of-one-feed'
 
 export {
   AudioFeed,

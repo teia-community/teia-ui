@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useMemo } from 'react'
-import { Outlet, useOutletContext, useParams } from 'react-router-dom'
+import { Outlet, useOutletContext, useParams } from 'react-router'
 import useSWR from 'swr'
 
 import {
@@ -8,13 +8,14 @@ import {
   METADATA_CONTENT_RATING_MATURE,
 } from '@constants'
 import { fetchObjktDetails } from '@data/api'
+import { moderatorWarnings } from '@data/moderator-warnings'
 import { Loading } from '@atoms/loading'
 import { Page } from '@atoms/layout'
 import { RenderMediaType } from '@components/media-types'
 import { ItemInfo } from '@components/item-info'
 import styles from '@style'
 import './style.css'
-import useSettings from '@hooks/use-settings'
+import { useModerationSettings } from '@hooks/use-settings'
 import { TabOptions, Tabs } from '@atoms/tab/Tabs'
 import { useUserStore } from '@context/userStore'
 import { useLocalSettings } from '@context/localSettingsStore'
@@ -81,7 +82,7 @@ export const ObjktDisplay = () => {
   const showBakerOnToken = useLocalSettings((st) => st.showBakerOnToken)
 
   const { walletBlockMap, nsfwMap, photosensitiveMap, underReviewMap } =
-    useSettings()
+    useModerationSettings()
 
   const { data: nft, error }: { data?: NFT; error?: Error } = useSWR(
     ['/token', id],
@@ -122,9 +123,10 @@ export const ObjktDisplay = () => {
           objkt.isPhotosensitive = true
         }
 
-        if (isNSFW || isPhotosensitive) {
-          objkt.isModerated = true
-        }
+        objkt.moderatorWarnings = moderatorWarnings(objkt, {
+          nsfwMap,
+          photosensitiveMap,
+        })
 
         objkt.restricted = walletBlockMap.get(objkt.artist_address) === 1
         objkt.underReview = underReviewMap.get(objkt.artist_address) === 1

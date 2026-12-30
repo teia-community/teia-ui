@@ -4,10 +4,11 @@ import Select from '@atoms/select/Base'
 import styles from '@style'
 import { memo, useState, useRef } from 'react'
 import { Upload } from '@components/upload/index'
-import { AudioVisualizer } from 'react-audio-visualize'
+import { AudioVisualizer } from './AudioVisualizer'
 import {
   ALLOWED_FILETYPES_LABEL,
   ALLOWED_COVER_FILETYPES_LABEL,
+  ALLOWED_COVER_MIMETYPES,
   AUDIO_MIME_TYPES,
 } from '@constants'
 import { Controller, useFormContext } from 'react-hook-form'
@@ -19,8 +20,7 @@ import MetadataOverlay, {
 } from './AudioCoverMetadataOverlay'
 import { useUserStore } from '@context/userStore'
 import { shallow } from 'zustand/shallow'
-import { TagSuggestions } from '@components/tag-suggestions'
-import { appendTag } from '@utils/tag-suggestions.mjs'
+import { TagInput } from '@components/tag-input'
 
 const FieldError = memo(({ error, text }) => {
   const classes = classNames({
@@ -35,14 +35,11 @@ const FieldError = memo(({ error, text }) => {
  */
 export const FormFields = ({ value, field, error, register, control }) => {
   const name = field.name
-  const { watch, setValue } = useFormContext()
+  const { watch } = useFormContext()
   const [address, userInfo] = useUserStore(
     (st) => [st.address, st.userInfo],
     shallow
   )
-  // Bumped when a suggested tag is added, to remount the tags input so it
-  // shows the new value. The field is otherwise left uncontrolled.
-  const [tagsRevision, setTagsRevision] = useState(0)
   const [showVisualizer, setShowVisualizer] = useState(false)
   const [audioBlob, setAudioBlob] = useState(null)
   const visualizerRef = useRef(null)
@@ -55,44 +52,41 @@ export const FormFields = ({ value, field, error, register, control }) => {
 
   switch (field.type) {
     case 'text':
-    case 'number':
+    case 'number': {
+      const { onChange, ...registered } = register(name, field.rules)
       return (
-        <>
-          <Input
-            // Tags carries a `setValueAs` rule that strips separators as it
-            // normalises, so feeding the stored value back into the box would
-            // delete a comma the moment it is typed. The input stays
-            // uncontrolled and is remounted when a suggestion is added, which
-            // is the only time the value changes from outside.
-            key={name === 'tags' ? `tags-${tagsRevision}` : undefined}
-            className={styles.field}
-            name={name}
-            type={field.type}
-            label={field.label}
-            defaultValue={
-              name === 'tags'
-                ? watch('tags') ?? field.defaultValue
-                : field.defaultValue
-            }
-            placeholder={field.placeholder}
-            {...register(name, field.rules)}
-          >
-            <Line />
-            {error && <FieldError text error={error.message} />}
-          </Input>
-          {name === 'tags' && (
-            <TagSuggestions
+        <Input
+          className={styles.field}
+          name={name}
+          type={field.type}
+          label={field.label}
+          defaultValue={field.defaultValue}
+          placeholder={field.placeholder}
+          {...registered}
+          onChange={(_, e) => onChange(e)}
+        >
+          <Line />
+          {error && <FieldError text error={error.message} />}
+        </Input>
+      )
+    }
+    case 'tags':
+      return (
+        <Controller
+          control={control}
+          defaultValue={field.defaultValue}
+          name={name}
+          render={({ field: { onChange, value } }) => (
+            <TagInput
+              className={styles.field}
+              label={field.label}
+              placeholder={field.placeholder}
               text={watch('description')}
-              value={watch('tags')}
-              onAdd={(tag) => {
-                setValue('tags', appendTag(watch('tags'), tag), {
-                  shouldDirty: true,
-                })
-                setTagsRevision((n) => n + 1)
-              }}
+              value={value}
+              onChange={onChange}
             />
           )}
-        </>
+        />
       )
     case 'textarea':
       return (
@@ -319,6 +313,7 @@ export const FormFields = ({ value, field, error, register, control }) => {
                   placeHolder={value ? value?.file?.name : field.placeHolder}
                   className={styles.field}
                   onChange={onChange}
+                  allowedTypes={ALLOWED_COVER_MIMETYPES}
                   allowedTypesLabel={ALLOWED_COVER_FILETYPES_LABEL}
                 >
                   {error && <FieldError error={error.message} />}

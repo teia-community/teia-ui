@@ -5,7 +5,7 @@ import { ResponsiveMasonry } from '@components/responsive-masonry'
 import { FeedItem } from '@components/feed-item'
 import { Container } from '@atoms/layout'
 import InfiniteScroll from 'react-infinite-scroller'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import useSettings from '@hooks/use-settings'
 import laggy from '@utils/swr-laggy-middleware'
 import { FeedToolbar } from '@components/header/feed_toolbar/FeedToolbar'
@@ -19,7 +19,6 @@ import {
 } from '@constants'
 import { IconCache } from '@utils/with-icon'
 import { shallow } from 'zustand/shallow'
-import { useUserStore } from '@context/userStore'
 
 /**
  * Single view, vertical feed
@@ -101,7 +100,6 @@ function TokenCollection({
     )
   },
 }) {
-  const [user_address] = useUserStore((state) => [state.address])
   const [searchParams, setSearchParams] = useSearchParams()
   const { walletBlockMap, nsfwMap, photosensitiveMap, objktBlockMap } =
     useSettings()
@@ -190,11 +188,6 @@ function TokenCollection({
             token.teia_meta?.accessibility?.hazards.includes(
               METADATA_ACCESSIBILITY_HAZARDS_PHOTOSENS
             )),
-
-        isModerated:
-          (photosensitiveMap.get(token.token_id) === 1 ||
-            nsfwMap.get(token.token_id) === 1) &&
-          token.artist_address === user_address, // true (testing it in dev is not trivial)
       }
     })
 

@@ -61,8 +61,8 @@ function useInfiniteSource<T>(
 
   const { data, error, size, setSize, isValidating } = useSWRInfinite(
     getKey,
-    // SWR v1 spreads array-key parts as separate fetcher args.
-    (_ns: string, _sort: ActivitySort, pageIndex: number) =>
+    // SWR 2 passes the array key to the fetcher as a single argument.
+    ([_ns, _sort, pageIndex]: [string, ActivitySort, number]) =>
       fetchPage({
         limit: PAGE_SIZE,
         offset: pageIndex * PAGE_SIZE,

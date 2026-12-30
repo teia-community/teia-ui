@@ -1,6 +1,6 @@
 import { ParametersInvalidBeaconError } from '@ecadlabs/beacon-core'
 import type { ReactNode } from 'react'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 // interface ModalOptions {
@@ -23,12 +23,10 @@ interface ModalStore {
   askResolve?: (value: boolean) => void
   /** Optional React content below markdown (e.g. post-mint inline swap). */
   footerSlot?: ReactNode
-  /** Runs once when the user closes a modal that had footerSlot / extras. */
-  onCloseExtras?: () => void
   show: (
     title: string,
     message?: string,
-    options?: { footerSlot?: ReactNode; onCloseExtras?: () => void }
+    options?: { footerSlot?: ReactNode }
   ) => void
   showError: <T>(title: string, error: T) => void
   /** Show a confirmation dialog. Resolves true if confirmed, false if cancelled. */
@@ -39,7 +37,7 @@ interface ModalStore {
   close: () => void
 }
 
-export const useModalStore = create<ModalStore>()(
+export const useModalStore = createWithEqualityFn<ModalStore>()(
   subscribeWithSelector((set, get) => ({
     collapsed: true,
     visible: false,
@@ -51,7 +49,6 @@ export const useModalStore = create<ModalStore>()(
     confirmCallback: () => get().close(),
     show: (title, message, options) => {
       const footerSlot = options?.footerSlot
-      const onCloseExtras = options?.onCloseExtras
       set({
         message: `# ${title}
 ${message || ''}`,
@@ -59,14 +56,10 @@ ${message || ''}`,
         visible: true,
         confirm: true,
         footerSlot,
-        onCloseExtras,
         confirmCallback: () => {
-          const extras = get().onCloseExtras
-          extras?.()
           set({
             visible: false,
             footerSlot: undefined,
-            onCloseExtras: undefined,
           })
         },
       })
@@ -102,7 +95,6 @@ ${message || ''}`,
           asking: true,
           askResolve: resolve,
           footerSlot: undefined,
-          onCloseExtras: undefined,
         })
       })
     },
@@ -118,7 +110,6 @@ ${message || ''}`,
         visible: true,
         confirm: false,
         footerSlot: undefined,
-        onCloseExtras: undefined,
         message: `# ${title}
 ${message}`,
       })
@@ -133,7 +124,6 @@ ${message}`,
         asking: false,
         askResolve: undefined,
         footerSlot: undefined,
-        onCloseExtras: undefined,
       })
     },
   }))

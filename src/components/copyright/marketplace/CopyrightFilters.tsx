@@ -33,7 +33,7 @@ export default function CopyrightFilters({ filters, onChange }: CopyrightFilters
   }
 
   return (
-    <div className={styles.filtersGrid}>
+    <div className={styles.filtersGrid} data-tour="cm-filters">
       {FILTER_DEFINITIONS.map(({ key, label }) => (
         <div key={key} className={styles.filterGroup}>
           <label className={styles.filterLabel}>{label}</label>

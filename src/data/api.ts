@@ -145,6 +145,7 @@ query objkt($id: String!) {
   tokens_by_pk(fa2_address: "${HEN_CONTRACT_FA2}", token_id: $id) {
     ...baseTokenFields
     artist_profile {
+      user_address
       name
       is_split
       split_contract {
@@ -191,32 +192,6 @@ query objkt($id: String!) {
     }
     tags {
       tag
-    }
-    events(where: { _or: [{ implements: {_eq: "SALE"} }, { type: {_in: ["HEN_MINT", "TEIA_SWAP", "HEN_SWAP", "HEN_SWAP_V2", "VERSUM_SWAP", "FA2_TRANSFER", "OBJKT_ASK", "OBJKT_ASK_V2", "OBJKT_ASK_V3", "OBJKT_ASK_V3_PRE", "OBJKT_ASK_V3_2"]} }]}, order_by: [{level: desc}, {opid: desc}]) {
-      timestamp
-      implements
-      ophash
-      id
-      type
-      price
-      amount
-      editions
-      seller_address
-      seller_profile {
-        name
-      }
-      buyer_address
-      buyer_profile {
-        name
-      }
-      from_address
-      from_profile {
-        name
-      }
-      to_address
-      to_profile {
-        name
-      }
     }
   }
 }
@@ -289,24 +264,13 @@ export async function getTokenInformationOnCollect(swap_id: number) {
   return data?.listings?.length ? data.listings[0] : null
 }
 
-export async function fetchCollabCreations(
+export async function fetchCollabContract(
   addressOrSubjkt: string,
   type = 'address'
 ) {
   const { data } = await fetchGraphQL(
     `
-    ${BaseTokenFieldsFragment}
-    query GetCollabCreations($addressOrSubjkt: String!) {
-      tokens(where: {${
-        type === 'address'
-          ? `artist_address: {_eq: $addressOrSubjkt}`
-          : `artist_profile: {name: {_eq: $addressOrSubjkt }}`
-      }, editions: {_gt: "0"}}, order_by: {token_id: desc}) {
-        ...baseTokenFields
-        tags {
-          tag
-        }
-      }
+    query GetCollabContract($addressOrSubjkt: String!) {
       split_contracts: teia_split_contracts(where: {${
         type === 'address'
           ? `contract_address: {_eq: $addressOrSubjkt}`
@@ -329,7 +293,7 @@ export async function fetchCollabCreations(
         }
       }
     }`,
-    'GetCollabCreations',
+    'GetCollabContract',
     { addressOrSubjkt }
   )
 

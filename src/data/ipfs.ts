@@ -7,6 +7,7 @@ import { fetchGraphQL } from './api'
 import { useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
 import { FileForm, FileMint, MintFormat } from '@types'
+import { parseTags } from '@utils/tag-suggestions.mjs'
 import { gql } from 'graphql-request'
 
 /**
@@ -134,7 +135,7 @@ const isDoubleMint = async (uri: string) => {
     }
 
     show(
-      `Duplicate mint detected: [#${data.tokens[0].token_id}](/objkt/${data.tokens[0].token_id}) is already minted`
+      `Duplicate mint detected: [#${data.tokens[0].token_id}](/objkt/${data.tokens[0].token_id}) is already minted. To mint it again, all its editions must be burned first.`
     )
 
     return true
@@ -331,6 +332,10 @@ export const prepareDirectory = async ({
   console.debug(`Successfully uploaded directory to IPFS:`, hashes.directory)
   const uri = `ipfs://${hashes.directory}`
 
+  if (await isDoubleMint(uri)) {
+    throw Error('Double Mint', { cause: 'You already minted the same token.' })
+  }
+
   if (formats.length > 0) {
     formats[0].uri = uri
     console.debug('file format', formats[0])
@@ -489,7 +494,7 @@ async function buildMetadataFile({
   const metadata: TeiaMetadata = {
     name,
     description,
-    tags: tags ? tags.replace(/\s/g, '').split(',') : [],
+    tags: parseTags(tags),
     symbol: 'OBJKT',
     artifactUri: uri,
     displayUri,

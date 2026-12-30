@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
 interface ChatReadState {
@@ -8,7 +8,7 @@ interface ChatReadState {
   getLastRead: (address: string, roomKey: string) => number
 }
 
-export const useChatReadStore = create<ChatReadState>()(
+export const useChatReadStore = createWithEqualityFn<ChatReadState>()(
   persist(
     (set, get) => ({
       reads: {},

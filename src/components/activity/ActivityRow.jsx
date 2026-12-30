@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { HashToURL } from '@utils'
 import { BURN_ADDRESS } from '@constants'
 import { getTimeAgo } from '@utils/time'

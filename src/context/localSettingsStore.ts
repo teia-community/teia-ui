@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createWithEqualityFn } from 'zustand/traditional'
 import {
   persist,
   createJSONStorage,
@@ -30,6 +30,12 @@ export type RPC_NODES = (typeof rpc_nodes)[number]
 interface LocalSettingsState {
   applyTheme: (theme: Theme) => void
   has_seen_banner: boolean
+  /** The "back up your OBJKTs" notice on the own profile was closed. */
+  backupNoticeDismissed: boolean
+  /** The notice about old hicetnunc swaps on the own profile was closed. */
+  v1SwapsNoticeDismissed: boolean
+  /** Own works whose content warning from the moderators was noticed. */
+  seenModeratorWarnings: string[]
   nsfwFriendly: boolean
   photosensitiveFriendly: boolean
   showBakerOnProfile: boolean
@@ -63,6 +69,9 @@ interface LocalSettingsState {
   setImgproxy: (imgproxy: boolean) => void
   setViewMode: (mode: ViewMode) => void
   setHasSeenBanner: (seen: boolean) => void
+  setBackupNoticeDismissed: (dismissed: boolean) => void
+  setV1SwapsNoticeDismissed: (dismissed: boolean) => void
+  setSeenModeratorWarnings: (token_ids: string[]) => void
   setZen: (zen: boolean) => void
   theme: Theme
   themeDark: Theme
@@ -92,6 +101,9 @@ const defaultValues = {
   tilted: false,
   imgproxy: true,
   has_seen_banner: false,
+  backupNoticeDismissed: false,
+  v1SwapsNoticeDismissed: false,
+  seenModeratorWarnings: [] as string[],
   messageNotifications: true,
   // Nothing is watched until the viewer asks for it.
   feedNotifications: {} as Record<string, boolean>,
@@ -99,12 +111,18 @@ const defaultValues = {
   tezRateOverride: null as number | null,
 }
 // TODO: replace all the "set" methods with one that merges the state with the provided partial object
-export const useLocalSettings = create<LocalSettingsState>()(
+export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
   subscribeWithSelector(
     persist<LocalSettingsState>(
       (set, get) => ({
         ...defaultValues,
         setHasSeenBanner: (has_seen_banner) => set({ has_seen_banner }),
+        setBackupNoticeDismissed: (backupNoticeDismissed) =>
+          set({ backupNoticeDismissed }),
+        setV1SwapsNoticeDismissed: (v1SwapsNoticeDismissed) =>
+          set({ v1SwapsNoticeDismissed }),
+        setSeenModeratorWarnings: (seenModeratorWarnings) =>
+          set({ seenModeratorWarnings }),
         setMessageNotifications: (messageNotifications) =>
           set({ messageNotifications }),
         setFeedNotification: (feed, on) =>
@@ -196,6 +214,10 @@ export const useLocalSettings = create<LocalSettingsState>()(
               console.error('an error happened during hydration', error)
             }
             if (state) {
+              // renamed when the Morocco feed was added to the list
+              if ((state.startFeed as string) === 'Quake Aid') {
+                state.startFeed = '🇹🇷🇸🇾 Quake Aid Turkey/Syria'
+              }
               const isValid = rpc_nodes.includes(state.rpcNode as any)
               if (!isValid) {
                 console.warn(

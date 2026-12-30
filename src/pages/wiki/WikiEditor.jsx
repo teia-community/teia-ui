@@ -1,5 +1,5 @@
 import { useState, Suspense } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router'
 import { Button } from '@atoms/button'
 import { Input } from '@atoms/input'
 import { useLocalSettings } from '@context/localSettingsStore'

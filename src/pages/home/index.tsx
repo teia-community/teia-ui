@@ -7,9 +7,11 @@ import {
   useNavigate,
   useOutlet,
   useSearchParams,
-} from 'react-router-dom'
+} from 'react-router'
 import type { FeedType } from '@constants'
 import { useLocalSettings } from '@context/localSettingsStore'
+import { useModalStore } from '@context/modalStore'
+import { Hint } from '@components/tour'
 import * as FEEDS from './feeds'
 import SubjktsSearchResults from './subjkts-search-results'
 
@@ -22,14 +24,18 @@ type FeedComponentMap = {
 export const feedComponentMap: FeedComponentMap = {
   'Recent Sales': FEEDS.RecentSalesFeed,
   'Art4Artists': FEEDS.Art4ArtistsFeed,
-  '🏳️‍🌈 Tezospride': FEEDS.TagFeed as FunctionComponent<Record<string, unknown>>,
+  '🏳️‍🌈 Tezospride': () => (
+    <FEEDS.TagFeed tag="tezospride" namespace="tezospride" />
+  ),
   '🇮🇷 Iran': FEEDS.IranFeed,
-  'Quake Aid': FEEDS.QuakeFeed,
+  '🇲🇦 Quake Aid Morocco': FEEDS.MoroccoQuakeFeed,
+  '🇹🇷🇸🇾 Quake Aid Turkey/Syria': FEEDS.QuakeFeed,
   '🇵🇰 Pakistan': FEEDS.PakistanFeed,
   '🇺🇦 Ukraine': FEEDS.UkraineFeed,
   '🇵🇸 Tez4Pal': FEEDS.Tez4PalFeed,
   Random: FEEDS.RandomFeed,
   'New OBJKTs': FEEDS.NewObjktsFeed,
+  '1/1 OBJKTs': FEEDS.OneOfOneFeed,
   '3D': FEEDS.GlbFeed,
   Video: FEEDS.VideoFeed,
   Image: FEEDS.ImageFeed,
@@ -39,6 +45,17 @@ export const feedComponentMap: FeedComponentMap = {
   Markdown: FEEDS.MarkdownFeed,
   GIF: FEEDS.GifFeed,
   Friends: FEEDS.FriendsFeed,
+}
+
+/** Points at the menu on every visit; hidden while the menu is open or once closed. */
+function ExploreHint() {
+  const [closed, setClosed] = useState(false)
+  const menuOpen = useModalStore((st) => !st.collapsed)
+
+  if (closed || menuOpen) return null
+  return (
+    <Hint target="menu" title="Explore More" onClose={() => setClosed(true)} />
+  )
 }
 
 export function Home({ isSearch = false }) {
@@ -52,6 +69,7 @@ export function Home({ isSearch = false }) {
   return (
     <Page feed={!isSearch} title="Home">
       <>
+        {!isSearch && !outlet && <ExploreHint />}
         {isSearch && (
           <Input
             type="text"

@@ -4,7 +4,7 @@ import { RenderMediaType } from '@components/media-types'
 import styles from '@style'
 import classnames from 'classnames'
 import { useLocalSettings } from '@context/localSettingsStore'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { shallow } from 'zustand/shallow'
 import { useState, useRef } from 'react'
 import { AnimatePresence } from 'framer-motion'
@@ -69,10 +69,19 @@ export const FeedItem = ({ nft }: { nft: NFT }) => {
     }
   }
 
+  const nsfwFiltered = nft.isNSFW && !nsfwFriendly
+  const photosensitiveFiltered = nft.isPhotosensitive && !photosensitiveFriendly
+  const filterLabel = [
+    nsfwFiltered && 'NSFW',
+    photosensitiveFiltered && 'Photosensitive',
+  ]
+    .filter(Boolean)
+    .join(' / ')
+
   const containerClasses = classnames({
     [styles.container]: true,
-    [styles.blur]: nft.isNSFW && !nsfwFriendly,
-    [styles.photo_protect]: nft.isPhotosensitive && !photosensitiveFriendly,
+    [styles.blur]: nsfwFiltered,
+    [styles.photo_protect]: photosensitiveFiltered,
     [styles.masonry]: viewMode === 'masonry',
   })
 
@@ -87,7 +96,9 @@ export const FeedItem = ({ nft }: { nft: NFT }) => {
       onBlur={handleBlur}
       className={containerClasses}
     >
-
+      {filterLabel && !hover && (
+        <span className={styles.filter_label}>{filterLabel}</span>
+      )}
       {nft.mime_type?.startsWith('audio') ? (
         <RenderMediaType
           details={<TokenHover nft={nft} visible={hover && !zen} />}
