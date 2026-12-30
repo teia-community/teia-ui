@@ -30,7 +30,7 @@ export const CollabParticipantInfo = ({ collabData, expanded = false }) => {
 
   // beneficiaries
   const beneficiaries = shareholders.filter(
-    ({ holder_type }) => holder_type === CollaboratorType.BENEFACTOR
+    ({ holder_type }) => holder_type === CollaboratorType.BENEFICIARY
   )
 
   // Combine various styles
@@ -55,7 +55,9 @@ export const CollabParticipantInfo = ({ collabData, expanded = false }) => {
   const displayName = name || contract_address
 
   // TODO: Sort out better path naming in constants file for /kt vs. /collab
-  const path = name ? `/collab/${name}` : `${PATH.COLLAB}/${contract_address}`
+  const path = name
+    ? `/collab/${encodeURIComponent(name)}`
+    : `${PATH.COLLAB}/${contract_address}`
   return (
     <li className={listStyle} key={contract_address}>
       <div className={styles.fullWidth}>
