@@ -1,6 +1,7 @@
 import useSWR from 'swr'
 import useSWRInfinite from 'swr/infinite'
 import axios from 'axios'
+import uniqBy from 'lodash/uniqBy'
 import { gql, request } from 'graphql-request'
 import { bytesToString } from '@taquito/utils'
 import {
@@ -1295,6 +1296,122 @@ export function useUserActivity(address, activeTypes = []) {
     isLoadingInitial,
     isLoadingMore,
     isReachingEnd,
+    loadMore: () => setSize(size + 1),
+  }
+}
+
+const TOKEN_HISTORY_QUERY = gql`
+  query TokenHistory(
+    $fa2_address: String!
+    $token_id: String!
+    $limit: Int!
+    $offset: Int!
+  ) {
+    events(
+      where: {
+        fa2_address: { _eq: $fa2_address }
+        token_id: { _eq: $token_id }
+        _or: [
+          { implements: { _eq: "SALE" } }
+          {
+            type: {
+              _in: [
+                "HEN_MINT"
+                "TEIA_SWAP"
+                "HEN_SWAP"
+                "HEN_SWAP_V2"
+                "VERSUM_SWAP"
+                "OBJKT_ASK"
+                "OBJKT_ASK_V2"
+                "OBJKT_ASK_V3"
+                "OBJKT_ASK_V3_PRE"
+                "OBJKT_ASK_V3_2"
+                "TEIA_CANCEL_SWAP"
+                "HEN_CANCEL_SWAP"
+                "HEN_CANCEL_SWAP_V2"
+                "VERSUM_CANCEL_SWAP"
+                "OBJKT_RETRACT_ASK"
+                "OBJKT_RETRACT_ASK_V2"
+                "OBJKT_RETRACT_ASK_V3"
+                "OBJKT_RETRACT_ASK_V3_PRE"
+                "OBJKT_RETRACT_ASK_V3_2"
+              ]
+            }
+          }
+          # transfers in and out of the marketplaces are not shown
+          {
+            type: { _eq: "FA2_TRANSFER" }
+            from_address: { _nlike: "KT1%" }
+            to_address: { _nlike: "KT1%" }
+          }
+        ]
+      }
+      order_by: [{ level: desc }, { opid: desc }, { id: desc }]
+      limit: $limit
+      offset: $offset
+    ) {
+      timestamp
+      implements
+      ophash
+      id
+      type
+      price
+      amount
+      editions
+      seller_address
+      seller_profile {
+        name
+      }
+      buyer_address
+      buyer_profile {
+        name
+      }
+      from_address
+      from_profile {
+        name
+      }
+      to_address
+      to_profile {
+        name
+      }
+    }
+  }
+`
+
+/** The history of a single token, newest first, loaded page by page. */
+export function useTokenHistory(fa2_address, token_id) {
+  const getKey = (pageIndex, previousPageData) => {
+    if (previousPageData && previousPageData.length === 0) return null
+    return ['token-history', fa2_address, token_id, pageIndex]
+  }
+
+  const { data, error, size, setSize, isValidating } = useSWRInfinite(
+    getKey,
+    async ([_ns, fa2_address, token_id, pageIndex]) => {
+      const res = await request(
+        import.meta.env.VITE_TEIA_GRAPHQL_API,
+        TOKEN_HISTORY_QUERY,
+        {
+          fa2_address,
+          token_id,
+          limit: ACTIVITY_PAGE_SIZE,
+          offset: pageIndex * ACTIVITY_PAGE_SIZE,
+        }
+      )
+      return res.events || []
+    },
+    { revalidateOnFocus: false }
+  )
+
+  return {
+    // a new event shifts the pages, which can repeat one
+    events: uniqBy(data?.flat(), 'id'),
+    error,
+    isLoadingInitial: !data && !error,
+    isLoadingMore:
+      isValidating && data && typeof data[size - 1] === 'undefined',
+    isReachingEnd:
+      error || (data && data[data.length - 1]?.length < ACTIVITY_PAGE_SIZE),
     loadMore: () => setSize(size + 1),
   }
 }
