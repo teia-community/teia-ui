@@ -1,6 +1,8 @@
 import get from 'lodash/get'
 import isNumber from 'lodash/isNumber'
 import { Container } from '@atoms/layout'
+import { Loading } from '@atoms/loading'
+import { useTokenHistory } from '@data/swr'
 import { formatRoyalties } from '@utils'
 import { getTimeAgo } from '@utils/time'
 import styles from '@style'
@@ -92,6 +94,14 @@ function HistoryRow({ eventType, from, to, editions, price, timestamp }) {
  */
 export const History = () => {
   const { nft } = useObjktDisplayContext()
+  const {
+    events,
+    error,
+    isLoadingInitial,
+    isLoadingMore,
+    isReachingEnd,
+    loadMore,
+  } = useTokenHistory(nft.fa2_address, nft.token_id)
 
   return (
     <Container>
@@ -109,7 +119,9 @@ export const History = () => {
           <div className={styles.history__price}>Price</div>
           <div className={styles.history__date}>Time</div>
         </div>
-        {nft.events.map((e) => {
+        {isLoadingInitial && <Loading message="Loading history" />}
+        {error && <p>Error loading the history: {error.message}</p>}
+        {events.map((e) => {
           if (e.implements === 'SALE') {
             return (
               <HistoryRow
@@ -193,7 +205,7 @@ export const History = () => {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      Cancel
+                      Cancel swap
                     </a>
                   </>
                 }
@@ -202,12 +214,7 @@ export const History = () => {
               />
             )
           }
-          if (
-            e.type === 'FA2_TRANSFER' &&
-            e.to_address !== BURN_ADDRESS &&
-            !e.from_address?.startsWith('KT1') &&
-            !e.to_address?.startsWith('KT1')
-          ) {
+          if (e.type === 'FA2_TRANSFER' && e.to_address !== BURN_ADDRESS) {
             return (
               <HistoryRow
                 key={`t-${e.id}`}
@@ -267,7 +274,13 @@ export const History = () => {
                 eventType={
                   <>
                     <MintedIcon size={14} />
-                    <div className={styles.history__mint__op}>Minted</div>
+                    <a
+                      href={`https://tzkt.io/${e.ophash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Minted
+                    </a>
                   </>
                 }
                 editions={e.editions}
@@ -278,6 +291,14 @@ export const History = () => {
 
           return null
         })}
+
+        {!isLoadingInitial && !isReachingEnd && (
+          <div className={styles.history__more}>
+            <Button shadow_box onClick={loadMore} disabled={isLoadingMore}>
+              {isLoadingMore ? 'Loading…' : 'Load more'}
+            </Button>
+          </div>
+        )}
 
         <div className={styles.history__royalties}>
           {formatRoyalties(nft)} Royalties
