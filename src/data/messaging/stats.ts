@@ -7,14 +7,17 @@
  * and DMs contribute only to aggregate counts and total message volume.
  */
 import useSWR from 'swr'
-import { bytesToString } from '@taquito/utils'
 import {
   POLL_COMMENTS_CONTRACT,
   TOKEN_COMMENTS_CONTRACT,
   CHANNELS_V2_CONTRACT,
 } from '@constants'
 import { fetchAllEvents } from './api'
-import { fetchMsgIpfsJson } from './ipfs'
+import {
+  accessModeFromMichelson,
+  dmParticipants,
+  resolveMetadata,
+} from './channels'
 import type { TzktEvent } from './poll-comments-types'
 
 // ---------------------------------------------------------------------------
@@ -106,6 +109,7 @@ interface BannedPayload {
 interface ChannelCreatedPayload {
   channel_id: string
   creator: string
+  admins: string[]
   metadata_uri: string
   access_mode: Record<string, unknown>
   timestamp: string
@@ -195,19 +199,6 @@ function computeCurrentlyHidden(
   const state = new Map<string, boolean>()
   for (const e of merged) state.set(e.comment_id, e.hidden)
   return Array.from(state.values()).filter(Boolean).length
-}
-
-function accessModeOf(variant: Record<string, unknown> | undefined): string {
-  if (!variant) return 'unrestricted'
-  return Object.keys(variant)[0] ?? 'unrestricted'
-}
-
-function decodeBytes(hex: string | null | undefined): string {
-  try {
-    return hex ? bytesToString(hex) : ''
-  } catch {
-    return ''
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -352,25 +343,6 @@ export interface ChannelStats {
   topPublicSenders: AddressCount[]
 }
 
-async function resolveChannelKindName(
-  metadataHex: string,
-  channelId: string
-): Promise<{ kind: string; name: string }> {
-  const uri = decodeBytes(metadataHex)
-  if (uri.startsWith('ipfs://')) {
-    try {
-      const json = await fetchMsgIpfsJson<{ kind?: string; name?: string }>(uri)
-      return {
-        kind: json.kind ?? 'channel',
-        name: json.name ?? `Channel #${channelId}`,
-      }
-    } catch {
-      // fall through
-    }
-  }
-  return { kind: 'channel', name: `Channel #${channelId}` }
-}
-
 export function useChannelStats() {
   return useSWR<ChannelStats>(
     CHANNELS_V2_CONTRACT ? `stats:channels:${CHANNELS_V2_CONTRACT}` : null,
@@ -382,31 +354,31 @@ export function useChannelStats() {
         fetchEvents<MessagePostedPayload>(c, 'message_edited'),
       ])
 
-      // Resolve each channel's privacy (access mode is on-chain; kind is in
-      // IPFS metadata). A channel is PUBLIC iff unrestricted and not a DM.
-      // Resolve metadata in small batches so we don't hit the IPFS gateway
-      // with one request per channel all at once (rate-limit → retries → slow).
-      // Will be changed later on
+      // A channel is PUBLIC iff unrestricted and not a DM. Only those read
+      // their IPFS metadata, for the name: there can be thousands of DMs.
       const channelInfo = new Map<
         string,
         { isPublic: boolean; isDm: boolean; name: string }
       >()
-      const CHUNK = 6
-      for (let i = 0; i < created.length; i += CHUNK) {
-        const slice = created.slice(i, i + CHUNK)
-        await Promise.all(
-          slice.map(async (e) => {
-            const { kind, name } = await resolveChannelKindName(
-              e.payload.metadata_uri,
-              e.payload.channel_id
-            )
-            const isDm = kind === 'dm'
-            const isPublic =
-              accessModeOf(e.payload.access_mode) === 'unrestricted' && !isDm
-            channelInfo.set(e.payload.channel_id, { isPublic, isDm, name })
+      await Promise.all(
+        created.map(async ({ payload: p }) => {
+          const accessMode = accessModeFromMichelson(p.access_mode)
+          let isDm = Boolean(
+            dmParticipants(p.creator, new Set(p.admins), accessMode, false)
+          )
+          let name = ''
+          if (accessMode === 'unrestricted') {
+            const metadata = await resolveMetadata(p.metadata_uri, p.channel_id)
+            isDm = metadata.kind === 'dm'
+            name = metadata.name
+          }
+          channelInfo.set(p.channel_id, {
+            isPublic: accessMode === 'unrestricted' && !isDm,
+            isDm,
+            name,
           })
-        )
-      }
+        })
+      )
 
       let publicChannels = 0
       let privateChannels = 0
