@@ -59,6 +59,7 @@ import {
   ImageFeed,
   VideoFeed,
   NewObjktsFeed,
+  OneOfOneFeed,
   RandomFeed,
   RecentSalesFeed,
   TagFeed,
@@ -194,6 +195,7 @@ const router = createBrowserRouter(
           <Route path="ukraine" element={<UkraineFeed />} />
           <Route path="random" element={<RandomFeed />} />
           <Route path="newobjkts" element={<NewObjktsFeed />} />
+          <Route path="1-1" element={<OneOfOneFeed />} />
           <Route path="glb" element={<GlbFeed />} />
           <Route path="video" element={<VideoFeed />} />
           <Route path="image" element={<ImageFeed />} />

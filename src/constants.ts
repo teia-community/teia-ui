@@ -154,6 +154,7 @@ export const FEED_LIST = [
   'Recent Sales',
   'Random',
   'New OBJKTs',
+  '1/1 OBJKTs',
   'Friends',
   '🇲🇦 Quake Aid Morocco',
   '🇹🇷🇸🇾 Quake Aid Turkey/Syria',
