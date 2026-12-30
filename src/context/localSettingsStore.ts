@@ -202,6 +202,10 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
               console.error('an error happened during hydration', error)
             }
             if (state) {
+              // renamed when the Morocco feed was added to the list
+              if ((state.startFeed as string) === 'Quake Aid') {
+                state.startFeed = '🇹🇷🇸🇾 Quake Aid Turkey/Syria'
+              }
               const isValid = rpc_nodes.includes(state.rpcNode as any)
               if (!isValid) {
                 console.warn(
