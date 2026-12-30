@@ -42,6 +42,7 @@ export default function OfficialPosts() {
           <TextPostCard
             key={nft.token_id}
             nft={nft}
+            showRole
             tourTarget={i === 0 ? 'text-post' : undefined}
           />
         ))}

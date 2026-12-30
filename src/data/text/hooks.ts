@@ -76,6 +76,6 @@ export function useHolderTextPosts(limit = 100) {
     FEED_OPTIONS
   )
   const error = result.error || holdersError
-  // SWR v1 has no `isLoading`: loading until the posts or an error arrive.
+  // Loading until the posts or an error arrive.
   return { ...result, error, isLoading: !error && !result.data }
 }

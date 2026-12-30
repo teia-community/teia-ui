@@ -59,6 +59,7 @@
 .text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -88,9 +89,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .author_link {
+  min-width: 0;
   font-weight: 500;
   color: var(--secondary-color);
   text-decoration: none;

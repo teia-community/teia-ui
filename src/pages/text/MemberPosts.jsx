@@ -38,7 +38,7 @@ export default function MemberPosts() {
       </p>
       <div className={styles.posts_list}>
         {posts.map((nft) => (
-          <TextPostCard key={nft.token_id} nft={nft} />
+          <TextPostCard key={nft.token_id} nft={nft} showRole />
         ))}
       </div>
     </>

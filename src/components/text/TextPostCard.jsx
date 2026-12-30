@@ -26,7 +26,13 @@ function getExcerpt(text, maxLength = 200) {
   return cleaned.slice(0, maxLength).trim() + '...'
 }
 
-export function TextPostCard({ nft, showBurn = false, tourTarget }) {
+// `showRole` needs the lists of TEIA holders, moderators and multisig members
+export function TextPostCard({
+  nft,
+  showBurn = false,
+  showRole = false,
+  tourTarget,
+}) {
   const [showConfirm, setShowConfirm] = useState(false)
   const [isBurning, setIsBurning] = useState(false)
   const [burnAmount, setBurnAmount] = useState(1)
@@ -134,7 +140,7 @@ export function TextPostCard({ nft, showBurn = false, tourTarget }) {
             </Link>
             <div className={styles.meta}>
               <span className={styles.author}>
-                <RoleEmoji address={artist_address} />
+                {showRole && <RoleEmoji address={artist_address} />}
                 <Link
                   to={
                     artist_profile?.name

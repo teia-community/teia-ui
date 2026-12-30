@@ -2,7 +2,6 @@ import { useTextPosts } from '@data/text'
 import { Container } from '@atoms/layout'
 import { Loading } from '@atoms/loading'
 import { TextPostCard } from '../../components/text/TextPostCard'
-import { RoleLegend } from '@components/user-badges'
 import styles from '@style'
 
 export default function Community() {
@@ -31,19 +30,14 @@ export default function Community() {
   }
 
   return (
-    <>
-      <p className={styles.description}>
-        <RoleLegend />
-      </p>
-      <div className={styles.posts_list}>
-        {posts.map((nft, i) => (
-          <TextPostCard
-            key={nft.token_id}
-            nft={nft}
-            tourTarget={i === 0 ? 'text-post' : undefined}
-          />
-        ))}
-      </div>
-    </>
+    <div className={styles.posts_list}>
+      {posts.map((nft, i) => (
+        <TextPostCard
+          key={nft.token_id}
+          nft={nft}
+          tourTarget={i === 0 ? 'text-post' : undefined}
+        />
+      ))}
+    </div>
   )
 }
