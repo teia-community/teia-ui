@@ -8,6 +8,7 @@ const AddCollaboratorsButton = ({
   onClick,
   threshold = 2,
   tourTarget,
+  disabled = false,
 }) => {
   const validCollaborators = collaborators.filter(
     (c) => !!c.shares && validAddress(c.address)
@@ -17,12 +18,12 @@ const AddCollaboratorsButton = ({
     <div className={styles.mt3}>
       <Button
         onClick={onClick}
-        disabled={validCollaborators.length < threshold}
+        disabled={disabled || validCollaborators.length < threshold}
         className={styles.btnSecondary}
         shadow_box
         data-tour={tourTarget}
       >
-        {validCollaborators.length === 0 ? 'Skip' : 'Next'}
+        {!disabled && validCollaborators.length === 0 ? 'Skip' : 'Next'}
       </Button>
     </div>
   )

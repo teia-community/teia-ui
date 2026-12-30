@@ -2,20 +2,24 @@ import { useState, Fragment } from 'react'
 import styles from '../index.module.scss'
 import { Button, Secondary } from '@atoms/button'
 import { BeneficiaryRow, collaboratorTemplate } from '..'
-import { extractAddress } from '@utils/collab'
+import { addPastedList, missingData } from '@utils/collab-participants.mjs'
 import classNames from 'classnames'
 import { ProjectList } from './ProjectList'
+import { MissingData } from './MissingData'
+import { SkippedLines } from './SkippedLines'
 import AddCollaboratorsButton from './AddCollaboratorsButton'
 
 export const BeneficiariesUI = ({
   beneficiaries,
+  names,
+  collaborators,
   setBeneficiaries,
   onSelectPercentage,
   totalParticipants,
   onComplete,
 }) => {
-  // For when users paste multiline content
-  const [multilineContent, setMultilineContent] = useState('')
+  // Lines of a pasted list that could not be used
+  const [skipped, setSkipped] = useState([])
 
   // Add beneficiary - the name will be available if coming from the OSS project list
   const addBeneficiary = (address, name) => {
@@ -56,27 +60,12 @@ export const BeneficiariesUI = ({
     setBeneficiaries([...updatedBeneficiaries])
   }
 
-  if (multilineContent.length) {
-    const currentAddresses = beneficiaries
-      .filter((c) => c.address)
-      .map((c) => c.address)
-    const lines = multilineContent.replace(/\r/g, '').split(/\n/)
-    const newAddresses = lines.map((l) => extractAddress(l)).filter((a) => a)
-
-    // Combine with existing
-    const allAddresses = currentAddresses.concat(newAddresses)
-
-    // With beneficiaries we don't know what they get percentage-wise so just add the addresses
-
-    // Convert to collaborator format with shares
-    const allBeneficiaries = allAddresses.map((address) => ({
-      ...collaboratorTemplate,
-      address,
-    }))
-
-    // We now turn autosplit on
-    setBeneficiaries(allBeneficiaries)
-    setMultilineContent('')
+  // With beneficiaries we don't know what they get percentage-wise, so only
+  // use the shares in the pasted list
+  const onPasteMulti = (text) => {
+    const { rows, skipped } = addPastedList(beneficiaries, text)
+    setBeneficiaries(rows)
+    setSkipped(skipped)
   }
 
   const headingClass = classNames(styles.mt3, {
@@ -92,7 +81,12 @@ export const BeneficiariesUI = ({
   const validBeneficiaries = beneficiaries.filter((b) => b.address && b.shares)
   const lastBenefactor = beneficiaries[beneficiaries.length - 1]
   const disableAddButton = lastBenefactor ? !lastBenefactor.address : true
-  const noCollaborators = totalParticipants === beneficiaries.length
+  const noCollaborators =
+    totalParticipants === beneficiaries.filter((b) => b.address).length
+  const incomplete = [collaborators, beneficiaries].some((list) => {
+    const { addresses, shares } = missingData(list)
+    return addresses + shares > 0
+  })
 
   return (
     <Fragment>
@@ -121,12 +115,13 @@ export const BeneficiariesUI = ({
                 <BeneficiaryRow
                   key={`beneficiary-${index}`}
                   beneficiary={beneficiary}
+                  name={names[beneficiary.address]?.alias || beneficiary.name}
                   onUpdate={(beneficiaryData) =>
                     onUpdate(index, beneficiaryData)
                   }
                   onRemove={() => removeBeneficiary(index)}
                   onAdd={addBeneficiary}
-                  onPasteMulti={setMultilineContent}
+                  onPasteMulti={onPasteMulti}
                   onSelectPercentage={
                     noCollaborators
                       ? null
@@ -155,6 +150,13 @@ export const BeneficiariesUI = ({
         </table>
       )}
 
+      <SkippedLines lines={skipped} />
+      <MissingData
+        participants={beneficiaries}
+        others={collaborators}
+        onChange={setBeneficiaries}
+      />
+
       <ProjectList beneficiaries={beneficiaries} onSelect={addBeneficiary} />
 
       {validBeneficiaries.length > 0 && totalParticipants >= 2 && (
@@ -162,13 +164,14 @@ export const BeneficiariesUI = ({
           threshold={1}
           collaborators={beneficiaries}
           onClick={onComplete}
+          disabled={incomplete}
         />
       )}
 
       {(validBeneficiaries.length === 0 || totalParticipants < 2) && (
         <div className={styles.mt2}>
           {totalParticipants >= 2 && (
-            <Button shadow_box onClick={onComplete}>
+            <Button shadow_box onClick={onComplete} disabled={incomplete}>
               Skip
             </Button>
           )}
