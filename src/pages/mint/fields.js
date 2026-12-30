@@ -5,6 +5,7 @@ import {
   MAX_ROYALTIES,
   MIN_ROYALTIES,
 } from '@constants'
+import { looksFlashing, looksNsfw } from '@utils/content-warnings.mjs'
 import { get, kebabCase } from 'lodash'
 
 export const defaultValues = {
@@ -124,11 +125,19 @@ export const fields = [
     label: 'NSFW',
     type: 'checkbox',
     tour: 'mint-nsfw',
+    hint: (watch) =>
+      looksNsfw(watch('tags')) &&
+      !watch('nsfw') &&
+      "Your tags suggest nudity or adult content. If that's right, please tick this box.",
   },
   {
     label: 'Photo Sensitive Seizure Warning',
     name: 'photosensitive',
     tour: 'mint-photosensitive',
+    hint: (watch) =>
+      looksFlashing(watch('tags'), watch('artifact')?.mimeType) &&
+      !watch('photosensitive') &&
+      "Your tags suggest flashing or flickering images. If that's right, please tick this box.",
     type: 'checkbox',
   },
   {

@@ -1,6 +1,6 @@
 import Button from '@atoms/button/Button'
 import { get } from 'lodash'
-import { memo, useState } from 'react'
+import { Fragment, memo, useState } from 'react'
 import { useFormContext } from 'react-hook-form'
 import { FormFields } from './FormFields'
 import { useMintStore } from '@context/mintStore'
@@ -23,18 +23,26 @@ function Form({ fields, defaultValues, children, onSubmit, onReset }) {
       {fields.map((f) => {
         const key = `${f.name}-${clearCount}`
         const value = f.watch ? watch(f.name) : null
+        // `hint`: gets `watch`, returns a text to show below the field
+        const hint = f.hint?.(watch)
         const field = (
-          <FormFields
-            key={key}
-            register={register}
-            value={value}
-            control={control}
-            field={{
-              ...f,
-              defaultValue: defaultValues?.[f.name],
-            }}
-            error={get(errors, f.name)}
-          />
+          <Fragment key={key}>
+            <FormFields
+              register={register}
+              value={value}
+              control={control}
+              field={{
+                ...f,
+                defaultValue: defaultValues?.[f.name],
+              }}
+              error={get(errors, f.name)}
+            />
+            {hint && (
+              <p role="status" className={styles.hint}>
+                {hint}
+              </p>
+            )}
+          </Fragment>
         )
         // `tour`: data-tour target for this field (see components/tour)
         return f.tour ? (
