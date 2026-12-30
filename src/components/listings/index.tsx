@@ -60,6 +60,18 @@ function ListingRow({
   const newPrice = reswapPrices[rowId]
   const priceError = newPrice === undefined ? '' : getSwapPriceError(newPrice)
 
+  // The contract only cancels whole swaps, so what stays is swapped again.
+  const canCancelPart =
+    listing.amount_left > 1 &&
+    !restricted &&
+    !proxyAddress &&
+    (listing.type.startsWith('TEIA') || listing.type.startsWith('HEN'))
+  const [cancelInput, setCancelInput] = useState<string>()
+  const cancelAmount = cancelInput ?? String(listing.amount_left)
+  const amountToKeep = listing.amount_left - Number(cancelAmount)
+  const cancelAmountValid =
+    /^\d+$/.test(cancelAmount) && Number(cancelAmount) > 0 && amountToKeep >= 0
+
   return (
     <div className={styles.swap}>
       <div className={styles.issuer}>
@@ -125,19 +137,60 @@ function ListingRow({
             </>
           )}
         {isOwnSwap && (
-          <Button
-            alt={'Click to cancel swap'}
-            shadow_box
-            onClick={() =>
-              listing.type.startsWith('OBJKT')
-                ? cancelAsk(listing.contract_address, listing.ask_id!)
-                : cancel(listing.contract_address, listing.swap_id)
-            }
-            className={styles.smol}
-          >
-            cancel
-          </Button>
+          <div className={styles.cancel}>
+            {canCancelPart && (
+              <label title="Editions to cancel">
+                <input
+                  value={cancelAmount}
+                  onChange={(ev) => setCancelInput(ev.target.value)}
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Editions to cancel"
+                />
+                ed.
+              </label>
+            )}
+            <Button
+              alt={'Click to cancel swap'}
+              shadow_box
+              disabled={canCancelPart && !cancelAmountValid}
+              onClick={() => {
+                if (listing.type.startsWith('OBJKT')) {
+                  return cancelAsk(listing.contract_address, listing.ask_id!)
+                }
+                if (canCancelPart && amountToKeep > 0) {
+                  return reswap(nft, listing.price, listing, amountToKeep)
+                }
+                return cancel(listing.contract_address, listing.swap_id)
+              }}
+              className={styles.smol}
+            >
+              cancel
+            </Button>
+          </div>
         )}
+        {isOwnSwap && canCancelPart && !cancelAmountValid && (
+          <p
+            role="alert"
+            style={{
+              flexBasis: '100%',
+              textAlign: 'right',
+              color: 'var(--error-color)',
+            }}
+          >
+            {`Enter how many editions to cancel, 1 to ${listing.amount_left}`}
+          </p>
+        )}
+        {isOwnSwap &&
+          canCancelPart &&
+          cancelAmountValid &&
+          amountToKeep > 0 && (
+            <p style={{ flexBasis: '100%', textAlign: 'right' }}>
+              {`${amountToKeep} ed. will stay for sale for ${
+                listing.price / 1e6
+              } tez, as a new swap`}
+            </p>
+          )}
         {priceError && (
           <p
             role="alert"

@@ -61,6 +61,27 @@
         justify-content: flex-end;
       }
     }
+
+    .cancel {
+      display: flex;
+      align-items: center;
+
+      label {
+        margin: 0 10px 0 25px;
+        white-space: nowrap;
+      }
+
+      input {
+        width: 50px;
+        margin-right: 5px;
+        text-align: right;
+        border-bottom: 1px solid var(--gray-20);
+      }
+
+      button {
+        flex-grow: 1;
+      }
+    }
   }
 }
 

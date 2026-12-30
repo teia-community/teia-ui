@@ -91,8 +91,13 @@ interface UserState {
   ) => OperationReturn
   /** Burn Token */
   burn: (objkt_id: string, amount: number) => OperationReturn
-  /** Reswap Token */
-  reswap: (nft: NFT, price: number, swap: Listing) => OperationReturn
+  /** Reswap Token. With an amount below what is left, the other editions go back to the wallet. */
+  reswap: (
+    nft: NFT,
+    price: number,
+    swap: Listing,
+    amount?: number
+  ) => OperationReturn
   /** Collect token */
   collect: (listing: {
     type: string
@@ -694,14 +699,16 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           }
         },
 
-        reswap: async (nft, price, swap) => {
+        reswap: async (nft, price, swap, amount = swap.amount_left) => {
           // TODO: this function currently does not take collab contracts into account
           const { proxyAddress, handleOp } = get()
           const step = useModalStore.getState().step
           const showError = useModalStore.getState().showError
           const show = useModalStore.getState().show
 
-          step('Reswapping', `reswapping ${nft.token_id} for ${price / 1e6}tz`, true)
+          const title = amount < swap.amount_left ? 'Cancel Swap' : 'Reswap'
+
+          step(title, `reswapping ${amount} ed. of ${nft.token_id} for ${price / 1e6}tz`, true)
 
           console.debug({ nft, price, swap })
 
@@ -736,7 +743,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
               MAIN_MARKETPLACE_CONTRACT,
               objkt_id,
               from,
-              swap.amount_left,
+              amount,
               price,
               nft.royalties_total / 1e3,
               creator,
@@ -747,9 +754,9 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           console.debug(list)
 
           try {
-            return await handleOp(Tezos.wallet.batch(list), 'Reswap')
+            return await handleOp(Tezos.wallet.batch(list), title)
           } catch (e) {
-            showError('Reswap', e)
+            showError(title, e)
           }
         },
 
