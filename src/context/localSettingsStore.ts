@@ -32,6 +32,8 @@ interface LocalSettingsState {
   has_seen_banner: boolean
   /** The "back up your OBJKTs" notice on the own profile was closed. */
   backupNoticeDismissed: boolean
+  /** The notice about old hicetnunc swaps on the own profile was closed. */
+  v1SwapsNoticeDismissed: boolean
   nsfwFriendly: boolean
   photosensitiveFriendly: boolean
   showBakerOnProfile: boolean
@@ -66,6 +68,7 @@ interface LocalSettingsState {
   setViewMode: (mode: ViewMode) => void
   setHasSeenBanner: (seen: boolean) => void
   setBackupNoticeDismissed: (dismissed: boolean) => void
+  setV1SwapsNoticeDismissed: (dismissed: boolean) => void
   setZen: (zen: boolean) => void
   theme: Theme
   themeDark: Theme
@@ -96,6 +99,7 @@ const defaultValues = {
   imgproxy: true,
   has_seen_banner: false,
   backupNoticeDismissed: false,
+  v1SwapsNoticeDismissed: false,
   messageNotifications: true,
   // Nothing is watched until the viewer asks for it.
   feedNotifications: {} as Record<string, boolean>,
@@ -111,6 +115,8 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
         setHasSeenBanner: (has_seen_banner) => set({ has_seen_banner }),
         setBackupNoticeDismissed: (backupNoticeDismissed) =>
           set({ backupNoticeDismissed }),
+        setV1SwapsNoticeDismissed: (v1SwapsNoticeDismissed) =>
+          set({ v1SwapsNoticeDismissed }),
         setMessageNotifications: (messageNotifications) =>
           set({ messageNotifications }),
         setFeedNotification: (feed, on) =>

@@ -107,8 +107,8 @@ interface UserState {
   cancel: (contract: string, swap_id: number) => OperationReturn
   /** Cancel a listing on objkt.com */
   cancelAsk: (contract: string, ask_id: string) => OperationReturn
-  /** Cancel Swap from V1 */
-  cancelV1: (swapid: string) => OperationReturn
+  /** Cancel swaps on the hicetnunc v1 marketplace, in one operation */
+  cancelV1: (swap_ids: string[]) => OperationReturn
   /** Retrieve account from localStorage (beacon mechanism) */
   setAccount: () => void
   /** Set the proxy address */
@@ -616,15 +616,25 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           }
         },
 
-        cancelV1: async (swap_id) => {
-          return await Tezos.wallet
-            .at(MARKETPLACE_CONTRACT_V1)
-            .then((c) =>
-              c.methodsObject
-                .cancel_swap(parseFloat(swap_id))
-                .send({ amount: 0, storageLimit: 310 })
-            )
-            .catch((e) => e)
+        cancelV1: async (swap_ids) => {
+          const handleOp = get().handleOp
+          const showError = useModalStore.getState().showError
+          const step = useModalStore.getState().step
+
+          step('Cancel Swap', 'Waiting for wallet', true)
+
+          try {
+            const contract = await Tezos.wallet.at(MARKETPLACE_CONTRACT_V1)
+            const list: WalletParamsWithKind[] = swap_ids.map((swap_id) => ({
+              kind: OpKind.TRANSACTION,
+              ...contract.methodsObject
+                .cancel_swap(parseInt(swap_id))
+                .toTransferParams({ amount: 0, mutez: true, storageLimit: 310 }),
+            }))
+            return await handleOp(Tezos.wallet.batch(list), 'Cancel Swap')
+          } catch (e) {
+            showError('Cancel Swap', e)
+          }
         },
 
         cancel: async (contract_address, swap_id) => {
