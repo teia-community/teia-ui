@@ -5,7 +5,7 @@ import {
   persist,
   subscribeWithSelector,
 } from 'zustand/middleware'
-import { useUserStore } from './userStore'
+import { checkNode, useUserStore } from './userStore'
 import { useModalStore } from './modalStore'
 import {
   ALLOWED_FILETYPES_LABEL,
@@ -171,6 +171,13 @@ export const useMintStore = createWithEqualityFn<MintState>()(
 
           // setStep(2)
           step('Mint', 'Preparing OBJKT')
+
+          try {
+            await checkNode()
+          } catch (e) {
+            useModalStore.getState().showError('Mint', e)
+            return
+          }
 
           // if proxyContract is selected, using it as a the minterAddress:
           const minterAddress = proxyAddress || address

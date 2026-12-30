@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, Suspense } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { useUserStore } from '@context/userStore'
+import { checkNode, useUserStore } from '@context/userStore'
 import { useModalStore } from '@context/modalStore'
 import { useLocalSettings } from '@context/localSettingsStore'
 import { Button } from '@atoms/button'
@@ -166,6 +166,7 @@ export default function NewPost() {
       const show = useModalStore.getState().show
 
       step('Preparing Text Post', 'Creating markdown file...')
+      await checkNode()
 
       // Create markdown file
       const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })

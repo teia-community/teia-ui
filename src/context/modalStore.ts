@@ -2,6 +2,8 @@ import { ParametersInvalidBeaconError } from '@ecadlabs/beacon-core'
 import type { ReactNode } from 'react'
 import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
+import { nodeErrorText } from '@utils/node-error.mjs'
+import { useLocalSettings } from './localSettingsStore'
 
 // interface ModalOptions {
 //   visible?: boolean
@@ -71,7 +73,8 @@ ${message || ''}`,
       if (error instanceof ParametersInvalidBeaconError) {
         show(`${title} (${error.title})`, error.description)
       } else if (error instanceof Error) {
-        show(`${title} (Error)`, error.message)
+        const node = useLocalSettings.getState().getRpcNode()
+        show(`${title} (Error)`, nodeErrorText(error, node) ?? error.message)
       } else {
         // Fallback: Beacon errors (e.g. AbortedBeaconError from a user-rejected
         // wallet prompt) extend BeaconError, which does NOT extend Error, so
