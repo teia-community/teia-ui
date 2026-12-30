@@ -478,6 +478,9 @@ export function useObjktsByIds(ids) {
              name
              display_uri
              thumbnail_uri
+             teia_meta {
+               preview_uri
+             }
            }
          }`,
         'ObjktsByIds',
@@ -489,7 +492,12 @@ export function useObjktsByIds(ids) {
       }
       return out
     },
-    { revalidateIfStale: false, revalidateOnFocus: false }
+    {
+      revalidateIfStale: false,
+      revalidateOnFocus: false,
+      // keeps the ones already there when another one is asked for
+      keepPreviousData: true,
+    }
   )
 
   return data ?? {}

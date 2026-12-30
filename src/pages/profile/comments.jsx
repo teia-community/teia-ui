@@ -4,7 +4,8 @@ import { Loading } from '@atoms/loading'
 import { useUserComments } from '@data/messaging/token-comments'
 import { useUserProfiles } from '@data/roles'
 import { useObjktsByIds } from '@data/swr'
-import { HashToURL } from '@utils'
+import { thumbnailOf } from '@utils/token'
+import { useLocalSettings } from '@context/localSettingsStore'
 import { walletPreview } from '@utils/string'
 import { getTimeAgo } from '@utils/time'
 import { Identicon } from '@atoms/identicons'
@@ -19,11 +20,6 @@ const TOUR = [
   },
   { target: 'comments', text: 'Comments this user has written on OBJKTs.' },
 ]
-
-const tokenThumb = (token) => {
-  const uri = token?.display_uri || token?.thumbnail_uri
-  return uri ? HashToURL(uri, 'CDN', { size: 'small' }) : null
-}
 
 export default function ProfileComments() {
   const { address } = useOutletContext()
@@ -41,6 +37,7 @@ export default function ProfileComments() {
     [comments]
   )
   const tokens = useObjktsByIds(tokenIds)
+  const imgproxy = useLocalSettings((st) => st.imgproxy)
 
   if (isLoading) return <Loading message="Loading comments" />
 
@@ -89,7 +86,7 @@ export default function ProfileComments() {
       {groupByToken && grouped ? (
         Object.values(grouped).map((group) => {
           const token = tokens?.[group.tokenId]
-          const thumb = tokenThumb(token)
+          const thumb = thumbnailOf(token, imgproxy)
           return (
             <div
               key={`${group.fa2Address}:${group.tokenId}`}

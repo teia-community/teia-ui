@@ -1,24 +1,12 @@
 import { Link } from 'react-router'
-import { HashToURL } from '@utils'
 import { BURN_ADDRESS } from '@constants'
 import { getTimeAgo } from '@utils/time'
 import { formatTez, marketplaceForType } from '@utils/activity'
+import { thumbnailOf } from '@utils/token'
 import { UserLink } from '@components/user-link'
 import { useLocalSettings } from '@context/localSettingsStore'
 import { ActivityBadge } from './ActivityBadge'
 import styles from './index.module.scss'
-
-const IMGPROXY = import.meta.env.VITE_IMGPROXY
-
-/**
- * Small preview for the row: the imgproxy thumbnail (`teia_meta.preview_uri`)
- * when the viewer has imgproxy on, else the CDN copy of the display image.
- */
-function thumbnailOf(token, useImgproxy) {
-  const preview = token.teia_meta?.preview_uri
-  if (useImgproxy && IMGPROXY && preview) return `${IMGPROXY}${preview}`
-  return HashToURL(token.display_uri || token.thumbnail_uri, 'CDN')
-}
 
 /** Resolve the participant ({ address, name }) for an event attribute. */
 function participant(event, attr) {

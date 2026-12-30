@@ -1,6 +1,6 @@
 import { FEED_MIMETYPES, PATH } from '@constants'
-import { HashToURL } from '@utils'
 import { walletPreview } from '@utils/string'
+import { thumbnailOf } from '@utils/token'
 import { useLocalSettings } from '@context/localSettingsStore'
 import useSettings from '@hooks/use-settings'
 import { TezosIcon } from '@icons'
@@ -69,11 +69,7 @@ export const FeedListItem = ({ nft }: { nft: NFT }) => {
 
   // Thumbnails far off the screen are dropped again, long lists get heavy
   const { ref, inView } = useInView({ rootMargin: '300px 0px' })
-  const preview = nft.teia_meta?.preview_uri
-  const thumb =
-    imgproxy && import.meta.env.VITE_IMGPROXY && preview
-      ? `${import.meta.env.VITE_IMGPROXY}${preview}`
-      : HashToURL(nft.display_uri || nft.thumbnail_uri, 'CDN')
+  const thumb = thumbnailOf(nft, imgproxy)
   const artist = nft.artist_profile?.name
   const price =
     typeof nft.price === 'number' ? (Number(nft.price) / 1e6).toString() : null
