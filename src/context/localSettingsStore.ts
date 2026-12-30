@@ -31,6 +31,8 @@ interface LocalSettingsState {
   backupNoticeDismissed: boolean
   /** The notice about old hicetnunc swaps on the own profile was closed. */
   v1SwapsNoticeDismissed: boolean
+  /** The "Explore More" hint on the home page was closed, or the menu opened. */
+  exploreHintDismissed: boolean
   /** Own works whose content warning from the moderators was noticed. */
   seenModeratorWarnings: string[]
   nsfwFriendly: boolean
@@ -68,6 +70,7 @@ interface LocalSettingsState {
   setHasSeenBanner: (seen: boolean) => void
   setBackupNoticeDismissed: (dismissed: boolean) => void
   setV1SwapsNoticeDismissed: (dismissed: boolean) => void
+  setExploreHintDismissed: (dismissed: boolean) => void
   setSeenModeratorWarnings: (token_ids: string[]) => void
   setZen: (zen: boolean) => void
   theme: Theme
@@ -100,6 +103,7 @@ const defaultValues = {
   has_seen_banner: false,
   backupNoticeDismissed: false,
   v1SwapsNoticeDismissed: false,
+  exploreHintDismissed: false,
   seenModeratorWarnings: [] as string[],
   messageNotifications: true,
   // Nothing is watched until the viewer asks for it.
@@ -118,6 +122,8 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
           set({ backupNoticeDismissed }),
         setV1SwapsNoticeDismissed: (v1SwapsNoticeDismissed) =>
           set({ v1SwapsNoticeDismissed }),
+        setExploreHintDismissed: (exploreHintDismissed) =>
+          set({ exploreHintDismissed }),
         setSeenModeratorWarnings: (seenModeratorWarnings) =>
           set({ seenModeratorWarnings }),
         setMessageNotifications: (messageNotifications) =>

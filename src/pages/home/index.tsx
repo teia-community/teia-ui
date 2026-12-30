@@ -1,7 +1,7 @@
 // TODO (mel & xat) - best way to handle filter composition?
 import { Input } from '@atoms/input'
 import { Page } from '@atoms/layout'
-import { useState, FunctionComponent } from 'react'
+import { useEffect, useState, FunctionComponent } from 'react'
 import {
   createSearchParams,
   useNavigate,
@@ -47,14 +47,25 @@ export const feedComponentMap: FeedComponentMap = {
   Friends: FEEDS.FriendsFeed,
 }
 
-/** Points at the menu on every visit; hidden while the menu is open or once closed. */
+/** Points at the menu until it's closed or the menu is opened once. */
 function ExploreHint() {
-  const [closed, setClosed] = useState(false)
+  const [dismissed, setDismissed] = useLocalSettings((st) => [
+    st.exploreHintDismissed,
+    st.setExploreHintDismissed,
+  ])
   const menuOpen = useModalStore((st) => !st.collapsed)
 
-  if (closed || menuOpen) return null
+  useEffect(() => {
+    if (menuOpen) setDismissed(true)
+  }, [menuOpen, setDismissed])
+
+  if (dismissed || menuOpen) return null
   return (
-    <Hint target="menu" title="Explore More" onClose={() => setClosed(true)} />
+    <Hint
+      target="menu"
+      title="Explore More"
+      onClose={() => setDismissed(true)}
+    />
   )
 }
 
