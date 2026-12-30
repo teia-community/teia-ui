@@ -19,10 +19,10 @@
   display: block;
   margin: 0 auto;
   border: none;
-  // width: 100vw;
-  // height: 100vw;
-  width: 100%;
-  height: 100%;
+  // A square as wide as the page. In percentages an iframe falls back to its
+  // default size, 300x150.
+  width: calc(100vw - 30px);
+  height: calc(100vw - 30px);
   @include respond-to('tablet') {
     width: 550px;
     height: 550px;
