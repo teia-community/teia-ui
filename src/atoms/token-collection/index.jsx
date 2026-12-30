@@ -13,6 +13,7 @@ import { FeedToolbar } from '@components/header/feed_toolbar/FeedToolbar'
 import styles from '@style'
 import { useLocalSettings } from '@context/localSettingsStore'
 import { useKeyboard } from '@hooks/use-keyboard'
+import { POSITION_PARAM, useFeedPosition } from '@hooks/use-feed-position'
 import { Loading } from '@atoms/loading'
 import {
   METADATA_ACCESSIBILITY_HAZARDS_PHOTOSENS,
@@ -81,6 +82,18 @@ function ListView({ tokens }) {
   )
 }
 
+/** The works of a feed, opened at the one in the address. */
+function FeedView({ viewMode, tokens }) {
+  const ref = useFeedPosition()
+  return (
+    <div ref={ref}>
+      {viewMode === 'single' && <SingleView tokens={tokens} />}
+      {viewMode === 'masonry' && <MasonryView tokens={tokens} />}
+      {viewMode === 'list' && <ListView tokens={tokens} />}
+    </div>
+  )
+}
+
 /**
  * @typedef {import("@types").NFT} NFT
  */
@@ -142,7 +155,7 @@ function TokenCollection({
   //   ? searchParams.get('view')
   //   : viewMode
 
-  const limit = searchParams.get(namespace)
+  const requested = searchParams.get(namespace)
     ? parseInt(searchParams.get(namespace), 10)
     : itemsPerLoad
 
@@ -227,6 +240,14 @@ function TokenCollection({
     )
   }
 
+  // The work in the address can be further down than when the link was copied
+  const position = tokens.findIndex(
+    ({ token_id }) => String(token_id) === searchParams.get(POSITION_PARAM)
+  )
+  const limit = Math.max(
+    requested,
+    Math.ceil((position + 1) / itemsPerLoad) * itemsPerLoad
+  )
   const limitedTokens = tokens.slice(0, limit)
 
   return (
@@ -238,17 +259,17 @@ function TokenCollection({
           loadMore={() => {
             setSearchParams(
               {
-                ...Object.fromEntries(searchParams),
+                ...Object.fromEntries(
+                  new URLSearchParams(window.location.search)
+                ),
                 [namespace]: limit + itemsPerLoad,
               },
-              { preventScrollReset: true }
+              { preventScrollReset: true, replace: true }
             )
           }}
           hasMore={limit < tokens.length}
         >
-          {viewMode === 'single' && <SingleView tokens={limitedTokens} />}
-          {viewMode === 'masonry' && <MasonryView tokens={limitedTokens} />}
-          {viewMode === 'list' && <ListView tokens={limitedTokens} />}
+          <FeedView viewMode={viewMode} tokens={limitedTokens} />
         </InfiniteScroll>
       </IconCache.Provider>
     </div>
