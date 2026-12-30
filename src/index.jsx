@@ -148,6 +148,7 @@ import { CoreValues } from '@pages/corevalues'
 import { PrivacyPolicy } from '@pages/privacypolicy'
 import AdminCopyrightPage from '@pages/admincopyright'
 import CopyrightMarketplace from '@pages/copyrightmarketplace'
+import V1Swaps from '@pages/v1-swaps'
 
 const display_routes = (
   <>
@@ -264,6 +265,7 @@ const router = createBrowserRouter(
           <Route path="baker" element={<Baker />} />
           <Route path="*" />
         </Route>
+        <Route path="v1-swaps" element={<V1Swaps />} />
         <Route path="bakers" element={<BakersPage />} />
         <Route path="baker/:address" element={<BakerPage />} />
         <Route path="subjkt/*" element={<Subjkt />} />

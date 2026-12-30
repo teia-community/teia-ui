@@ -18,6 +18,7 @@ import { useMyPollNotifications } from '@data/messaging/poll-comments'
 import { useMyTokenNotifications } from '@data/messaging/token-comments'
 import { useFeedNotifications } from '@data/feed-notifications'
 import { useGateRoles } from '@data/roles'
+import { useV1Swaps } from '@data/v1-swaps'
 import Tour, { Hint } from '@components/tour'
 
 import { MenuItem } from './MenuItem'
@@ -129,6 +130,9 @@ export const MainMenu = () => {
   const { data: gateRoles } = useGateRoles(address)
   const canModerate = Boolean(gateRoles?.canModerate)
 
+  const { swaps: v1Swaps } = useV1Swaps(address)
+  const hasV1Swaps = v1Swaps.some((s) => !s.missing)
+
   const [, setParams] = useSearchParams()
   const [offerTour, setOfferTour] = useState(
     () => !window.localStorage.getItem(TOUR_OFFERED_KEY)
@@ -162,6 +166,15 @@ export const MainMenu = () => {
             },
             { label: 'Edit Profile', route: 'subjkt', need_sync: true },
             { label: 'Settings', route: 'settings' },
+            ...(hasV1Swaps
+              ? [
+                  {
+                    label: 'Recover OBJKTs',
+                    route: 'v1-swaps',
+                    need_sync: true,
+                  },
+                ]
+              : []),
             ...(canModerate
               ? [{ label: 'Moderation', route: 'moderation', need_sync: true }]
               : []),

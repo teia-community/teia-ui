@@ -4,6 +4,7 @@ import TokenCollection from '@atoms/token-collection'
 import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
 import Tour from '@components/tour'
 import { BackupNotice } from '@components/backup-notice'
+import { V1SwapsNotice } from '@pages/v1-swaps/V1SwapsNotice'
 import { BaseTokenFieldsFragment } from '@data/api'
 
 import { useOutletContext } from 'react-router'
@@ -44,6 +45,7 @@ export default function Collections() {
     <>
       <Tour name="collection" steps={TOUR} />
       <BackupNotice address={address} title="Is your collection backed up?" />
+      <V1SwapsNotice address={address} />
       <Filters
         filter={filter}
         onChange={setFilter}
