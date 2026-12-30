@@ -42,6 +42,8 @@ function FittedPage({
           ? Math.min(bounds.width, bounds.height * aspectRatio)
           : bounds.width
       }
+      // draw nothing until the size is known, or the page flashes at full width
+      renderMode={aspectRatio ? 'canvas' : 'none'}
       onLoadSuccess={(page: PDFPageProxy) => {
         const viewport = page.getViewport({ scale: 1 })
         setAspectRatio(viewport.width / viewport.height)
