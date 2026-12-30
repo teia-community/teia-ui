@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import useSWR from 'swr'
+import { rpc_nodes } from '@context/localSettingsStore'
 import { lagText } from '@utils/indexer-lag.mjs'
 import { fetchGraphQL } from './api'
 import { getTzktLevels, subscribeTzktLevels } from './tzkt'
@@ -8,11 +9,7 @@ import { getTzktLevels, subscribeTzktLevels } from './tzkt'
  * Nodes run by different people, so one that is down or behind itself does not
  * hide that the indexer is.
  */
-const NODES = [
-  import.meta.env.VITE_TEZOS_RPC,
-  'https://tcinfra.net/rpc/tezos/mainnet',
-  'https://mainnet.smartpy.io',
-]
+const NODES = rpc_nodes.slice(0, 3)
 
 async function fetchNodeLevel(node: string): Promise<number> {
   const res = await fetch(`${node}/chains/main/blocks/head/header`, {
