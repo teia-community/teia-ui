@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CollaboratorRow, collaboratorTemplate } from '..'
-import { extractAddress } from '@utils/collab'
+import { addPastedList } from '@utils/collab-paste.mjs'
+import { SkippedLines } from './SkippedLines'
 import styles from '../index.module.scss'
 
 export const CollaboratorTable = ({
@@ -10,9 +11,8 @@ export const CollaboratorTable = ({
   minimalView,
   onEdit,
 }) => {
-  // For when users paste multiline content
-  const [multilineInput, setMultilineInput] = useState('')
-  const [autoSplit, setAutoSplit] = useState(false)
+  // Lines of a pasted list that could not be used
+  const [skipped, setSkipped] = useState([])
 
   // Add collaborator
   const addCollaborator = () => {
@@ -56,42 +56,22 @@ export const CollaboratorTable = ({
     setCollaborators(updatedCollabs)
   }
 
-  // Handle multiline input - this will set an array of address
-  // the useEffect will catch this and calculate the distribution
+  // Handle a pasted list: split equally, unless it has shares
+  const onPasteMulti = (text) => {
+    const { rows, skipped, hasShares } = addPastedList(collaborators, text)
+    const equalShares = Math.floor(100 / rows.length) || 1
+
+    setCollaborators(
+      hasShares ? rows : rows.map((row) => ({ ...row, shares: equalShares }))
+    )
+    setSkipped(skipped)
+  }
+
   useEffect(() => {
-    if (multilineInput.length) {
-      const currentAddresses = collaborators
-        .filter((c) => c.address)
-        .map((c) => c.address)
-      const lines = multilineInput.replace(/\r/g, '').split(/\n/)
-      const newAddresses = lines
-        .map((l) => extractAddress(l))
-        .filter((a) => !!a && currentAddresses.indexOf(a) === -1)
-
-      // Combine with existing
-      const allAddresses = currentAddresses.concat(newAddresses)
-
-      // Work out the new distribution
-      const sharesPerCollaborator = Math.floor(100 / allAddresses.length)
-
-      // Convert to collaborator format with shares
-      const allCollaborators = allAddresses.map((address) => ({
-        address,
-        shares: sharesPerCollaborator,
-      }))
-
-      // We now turn autosplit on
-      setAutoSplit(true)
-      setCollaborators(allCollaborators)
-      setMultilineInput('')
-    }
-
     if (collaborators.length === 0) {
-      if (!autoSplit) {
-        setCollaborators([{ ...collaboratorTemplate }])
-      }
+      setCollaborators([{ ...collaboratorTemplate }])
     }
-  }, [multilineInput, collaborators, setCollaborators, autoSplit, setAutoSplit])
+  }, [collaborators, setCollaborators])
 
   const lastCollab = collaborators[collaborators.length - 1]
   const disableAddButton = lastCollab ? !lastCollab.address : true
@@ -110,7 +90,7 @@ export const CollaboratorTable = ({
                 onRemove={() => removeCollaborator(index)}
                 onAdd={addCollaborator}
                 onEdit={onEdit}
-                onPasteMulti={setMultilineInput}
+                onPasteMulti={onPasteMulti}
                 minimalView={minimalView}
               />
             )
@@ -133,6 +113,7 @@ export const CollaboratorTable = ({
           </tfoot>
         )}
       </table>
+      <SkippedLines lines={skipped} />
     </div>
   )
 }

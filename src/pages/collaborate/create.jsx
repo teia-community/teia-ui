@@ -180,7 +180,9 @@ export const CreateCollaboration = ({ isCollection = false }) => {
             proportions of the total shares.
           </p>
           <p className={notesClass}>
-            You can paste multiple addresses to get an auto split
+            You can paste a list with one address per line. Put the shares after
+            it, like “tz1…, 30”, or copy both columns from a spreadsheet.
+            Without shares, everyone gets an equal part.
           </p>
         </Fragment>
       )}

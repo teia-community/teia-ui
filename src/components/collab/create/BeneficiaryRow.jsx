@@ -6,6 +6,7 @@ import inputStyles from '@atoms/input/index.module.scss'
 import classNames from 'classnames'
 import { CloseIcon } from '@icons'
 import { GetUserMetadata } from '@data/api'
+import { isPastedList } from '@utils/collab-paste.mjs'
 
 export const BeneficiaryRow = ({
   beneficiary,
@@ -36,10 +37,8 @@ export const BeneficiaryRow = ({
   }, [beneficiary, meta])
 
   const _update = (field, value) => {
-    // If we have multiple lines, don't handle here
-    const lines = value.replace(/\r/g, '').split(/\n/)
-
-    if (lines.length > 1) {
+    // If we have a list, don't handle here
+    if (isPastedList(value)) {
       // send to parent to do the multi-split function
       onPasteMulti(value)
     } else {

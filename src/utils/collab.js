@@ -13,33 +13,6 @@ export const validAddress = (input) => {
   return isAddressFormat
 }
 
-export const extractAddress = (input) => {
-  let matches
-
-  // const tezDomainPattern = /^(.*\.tez)$/i
-  // matches = tezDomainPattern.exec(input.trim())
-  // if (matches) {
-  //   return matches[1]
-  // }
-
-  // Check tz
-  const tzPattern = /^.*(tz[\w\d]{34}).*$/i
-  matches = tzPattern.exec(input.trim())
-  if (matches) {
-    return matches[1]
-  }
-
-  // Check for KT contract patterns
-  const ktPattern = /^.*(kt[\w\d]{34}).*$/i
-  matches = ktPattern.exec(input.trim())
-
-  if (!matches) {
-    return false
-  }
-
-  return matches[1]
-}
-
 export const groupShareTotal = (collaborators) =>
   collaborators.reduce(
     (sharesAllocated, c) => (c.shares || 0) + sharesAllocated,
