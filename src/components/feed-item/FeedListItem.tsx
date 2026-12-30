@@ -1,7 +1,6 @@
-import { PATH } from '@constants'
+import { FEED_MIMETYPES, PATH } from '@constants'
 import { HashToURL } from '@utils'
 import { walletPreview } from '@utils/string'
-import { getTimeAgo } from '@utils/time'
 import { useLocalSettings } from '@context/localSettingsStore'
 import useSettings from '@hooks/use-settings'
 import { TezosIcon } from '@icons'
@@ -11,25 +10,35 @@ import { Link } from 'react-router'
 import { shallow } from 'zustand/shallow'
 import { sum } from 'lodash'
 import { useMemo } from 'react'
+import { useInView } from 'react-intersection-observer'
 import { NFT } from '@types'
 
-/**
- * Short format label, using the same vocabulary as the feeds menu.
- */
+/** Names of the feeds menu, by the mime types they cover. */
+const FORMATS: [string, string[]][] = [
+  ['Image', FEED_MIMETYPES.image],
+  ['GIF', FEED_MIMETYPES.gif],
+  ['Video', FEED_MIMETYPES.video],
+  ['Audio', FEED_MIMETYPES.audio],
+  ['MIDI', FEED_MIMETYPES.midi],
+  ['3D', FEED_MIMETYPES.threeD],
+  ['Code Art', FEED_MIMETYPES.code],
+  ['PDF', FEED_MIMETYPES.pdf],
+  ['Markdown', FEED_MIMETYPES.markdown],
+  ['Text', FEED_MIMETYPES.text],
+]
+
 function formatLabel(mime?: string): string {
   if (!mime) return '—'
-  if (mime === 'image/gif') return 'GIF'
-  if (mime === 'application/pdf') return 'PDF'
-  if (mime === 'text/markdown') return 'Markdown'
-  if (mime.startsWith('image/svg')) return 'Code Art'
-  if (mime.startsWith('image/')) return 'Image'
-  if (mime.startsWith('video/')) return 'Video'
-  if (mime.startsWith('audio/')) return 'Audio'
-  if (mime.startsWith('model/')) return '3D'
-  if (mime.startsWith('text/html') || mime.includes('zip')) return 'Code Art'
-  if (mime.startsWith('text/')) return 'Text'
-  return mime
+  const format = FORMATS.find(([, types]) => types.includes(mime))
+  return format ? format[0] : (mime.split('/').pop() as string).toUpperCase()
 }
+
+const mintDate = (timestamp: string) =>
+  new Date(timestamp).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 
 /**
  * A single dense row of the list view. Unlike the feed item, it renders a
@@ -37,8 +46,12 @@ function formatLabel(mime?: string): string {
  * a screenful of players.
  */
 export const FeedListItem = ({ nft }: { nft: NFT }) => {
-  const [nsfwFriendly, photosensitiveFriendly] = useLocalSettings(
-    (state) => [state.nsfwFriendly, state.photosensitiveFriendly],
+  const [nsfwFriendly, photosensitiveFriendly, imgproxy] = useLocalSettings(
+    (state) => [
+      state.nsfwFriendly,
+      state.photosensitiveFriendly,
+      state.imgproxy,
+    ],
     shallow
   )
   const { walletBlockMap, isLoading } = useSettings()
@@ -54,21 +67,35 @@ export const FeedListItem = ({ nft }: { nft: NFT }) => {
     )
   }, [isLoading, nft.listings, walletBlockMap])
 
-  const thumb = HashToURL(nft.display_uri || nft.thumbnail_uri, 'CDN', {
-    size: 'small',
-  })
+  // Thumbnails far off the screen are dropped again, long lists get heavy
+  const { ref, inView } = useInView({ rootMargin: '300px 0px' })
+  const preview = nft.teia_meta?.preview_uri
+  const thumb =
+    imgproxy && import.meta.env.VITE_IMGPROXY && preview
+      ? `${import.meta.env.VITE_IMGPROXY}${preview}`
+      : HashToURL(nft.display_uri || nft.thumbnail_uri, 'CDN')
   const artist = nft.artist_profile?.name
   const price =
     typeof nft.price === 'number' ? (Number(nft.price) / 1e6).toString() : null
 
+  const nsfwFiltered = nft.isNSFW && !nsfwFriendly
+  const photosensitiveFiltered = nft.isPhotosensitive && !photosensitiveFriendly
+  const filterLabel = [
+    nsfwFiltered && 'NSFW',
+    photosensitiveFiltered && 'Photosensitive',
+  ]
+    .filter(Boolean)
+    .join(' / ')
+
   const thumbClasses = classnames({
     [styles.list_thumb]: true,
-    [styles.blur]: nft.isNSFW && !nsfwFriendly,
-    [styles.photo_protect]: nft.isPhotosensitive && !photosensitiveFriendly,
+    [styles.blur]: nsfwFiltered,
+    [styles.photo_protect]: photosensitiveFiltered,
   })
 
   return (
     <div
+      ref={ref}
       className={styles.list_row}
       aria-label={`OBJKT ${nft.token_id}: ${nft.name}`}
     >
@@ -78,19 +105,26 @@ export const FeedListItem = ({ nft }: { nft: NFT }) => {
         className={styles.list_main}
       >
         <span className={thumbClasses}>
-          {thumb ? <img src={thumb} alt="" loading="lazy" /> : null}
+          {inView && thumb ? <img src={thumb} alt="" /> : null}
         </span>
         <span className={styles.list_title}>
           <span className={styles.list_name}>
             {nft.name || `Untitled #${nft.token_id}`}
           </span>
-          <span className={styles.list_token_id}>#{nft.token_id}</span>
+          <span className={styles.list_token_id}>
+            #{nft.token_id}
+            {filterLabel && ` · ${filterLabel}`}
+          </span>
         </span>
       </Link>
 
       <Link
         aria-label={`Go to artist page of ${artist || nft.artist_address}`}
-        to={artist ? `/${encodeURIComponent(artist)}` : `/tz/${nft.artist_address}`}
+        to={
+          artist
+            ? `/${encodeURIComponent(artist)}`
+            : `/tz/${nft.artist_address}`
+        }
         className={styles.list_artist}
       >
         {artist || walletPreview(nft.artist_address)}
@@ -122,7 +156,7 @@ export const FeedListItem = ({ nft }: { nft: NFT }) => {
       </span>
 
       <span className={styles.list_date} title={nft.minted_at}>
-        {getTimeAgo(nft.minted_at)}
+        {mintDate(nft.minted_at)}
       </span>
     </div>
   )

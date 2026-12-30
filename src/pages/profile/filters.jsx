@@ -6,7 +6,7 @@ export const FILTERS_TEXT =
   'Show all, only OBJKTs for sale on the primary market (by the artist) or secondary market (by collectors), or those not for sale.'
 export const VIEW_MODE_STEP = {
   target: 'view-mode',
-  text: 'Switch between one OBJKT at a time and a grid.',
+  text: 'Switch between one OBJKT at a time, a grid and a list.',
   align: 'right',
 }
 

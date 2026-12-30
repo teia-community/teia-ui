@@ -95,6 +95,10 @@
     text-align: right;
   }
 
+  span:nth-child(6) {
+    padding-left: 16px;
+  }
+
   @include respond-to('tablet') {
     span:nth-child(2),
     span:nth-child(4) {

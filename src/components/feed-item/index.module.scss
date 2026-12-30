@@ -165,9 +165,14 @@
 
 .list_title {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  flex-direction: column;
   min-width: 0;
+
+  @include respond-to('tablet') {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
 }
 
 .list_name {
@@ -205,6 +210,10 @@
 .list_date {
   color: var(--gray-50);
   font-size: $font-xsmall;
+}
+
+.list_date {
+  padding-left: 16px;
 }
 
 .list_editions {
