@@ -183,6 +183,8 @@ export const Subjkt = () => {
         },
         feedback_title
       )
+      // The upload has already told the user what went wrong
+      if (!picture_cid) return
       updated_identicon = `ipfs://${picture_cid}`
     }
     const meta = JSON.stringify({

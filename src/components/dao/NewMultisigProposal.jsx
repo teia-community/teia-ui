@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@atoms/button'
 import { useTreasuryTokens } from '@data/treasury-tokens'
+import { useModalStore } from '@context/modalStore'
 import { useDaoMembers } from '@data/multisig'
 import { uploadFileToIPFSProxy } from '@data/ipfs'
 import {
@@ -171,9 +172,13 @@ export function NewMultisigProposal({ quorum, memberCount, expirationDays }) {
         { path: file.name, blob: file, size: file.size },
         'Text proposal'
       )
-      if (cid) setIpfsPath(cid)
-    } catch {
-      // The upload reports its own failure through the modal.
+      // Without a cid the upload has already told the user what went wrong.
+      if (cid) {
+        setIpfsPath(cid)
+        useModalStore.getState().close()
+      }
+    } catch (e) {
+      useModalStore.getState().showError('Text proposal', e)
     } finally {
       setUploading(false)
     }
@@ -268,6 +273,7 @@ export function NewMultisigProposal({ quorum, memberCount, expirationDays }) {
               </span>
               <input
                 type="file"
+                disabled={uploading}
                 onChange={(e) => {
                   setFile(e.target.files?.[0] ?? null)
                   setIpfsPath('')

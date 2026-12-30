@@ -262,7 +262,9 @@ const applyAccount = async (
   address: string,
   setState: (partial: Partial<UserState>) => void
 ): Promise<string> => {
-  setState({ address })
+  // Another wallet can't use the collab the previous one was signed in with
+  const changed = useUserStore.getState().address !== address
+  setState(changed ? { ...emptyWalletState, address } : { address })
   try {
     const info = await getUser(address, 'user_address')
     setState({ userInfo: info })
@@ -409,10 +411,7 @@ export const useUserStore = createWithEqualityFn<UserState>()(
           // We check the storage and only do a permission request if we don't have an active account yet
           // This piece of code should be called on startup to "load" the current address from the user
           // If the activeAccount is present, no "permission request" is required again, unless the user "disconnects" first.
-          if (
-            activeAccount === undefined ||
-            normalize(activeAccount?.network?.rpcUrl ?? '') !== rpcUrl
-          ) {
+          if (activeAccount === undefined) {
             try {
               await wallet.requestPermissions()
             } catch (e) {

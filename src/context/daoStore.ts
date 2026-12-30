@@ -46,6 +46,18 @@ interface DaoState {
   claimTokens: () => OperationReturn
 }
 
+/** What is wrong with the transfers of a proposal, if anything */
+const transfersError = (transfers: { amount: number | string | null; destination: string }[]) => {
+  for (const { amount, destination } of transfers) {
+    if (!(destination && validateAddress(destination) === 3)) {
+      return `The provided address is not a valid tezos address: ${destination}`
+    }
+    if (!(Number(amount) > 0)) {
+      return `The amount for ${destination} is not valid`
+    }
+  }
+}
+
 export const useDaoStore = createWithEqualityFn<DaoState>()(
   subscribeWithSelector(
     persist(
@@ -234,18 +246,14 @@ export const useDaoStore = createWithEqualityFn<DaoState>()(
         createTransferMutezProposal: async (title, descriptionIpfsPath, transfers, callback) => {
           const show = useModalStore.getState().show
 
-          for (const { destination } of transfers) {
-            if (!(destination && validateAddress(destination) === 3)) {
-              show(
-                'Submit DAO proposal',
-                `The provided address is not a valid tezos address: ${destination}`
-              )
-              return
-            }
-
-            const kind = { transfer_mutez: transfers }
-            return get().createProposal(title, descriptionIpfsPath, kind, callback)
+          const error = transfersError(transfers)
+          if (error) {
+            show('Submit DAO proposal', error)
+            return
           }
+
+          const kind = { transfer_mutez: transfers }
+          return get().createProposal(title, descriptionIpfsPath, kind, callback)
         },
         createTransferTokenProposal: async (title, descriptionIpfsPath, tokenAddress, tokenId, transfers, callback) => {
           const show = useModalStore.getState().show
@@ -258,14 +266,10 @@ export const useDaoStore = createWithEqualityFn<DaoState>()(
             return
           }
 
-          for (const { destination } of transfers) {
-            if (!(destination && validateAddress(destination) === 3)) {
-               show(
-                'Submit DAO proposal',
-                `The provided address is not a valid tezos address: ${destination}`
-              )
-              return
-            }
+          const error = transfersError(transfers)
+          if (error) {
+            show('Submit DAO proposal', error)
+            return
           }
 
           const kind = {

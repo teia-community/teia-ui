@@ -350,7 +350,16 @@ function CustomCopyrightForm({ onChange, value, defaultValue }) {
       } else {
         // No metadata found, handle based on input mode
         if (allowFallback) {
-          // For contract + token ID mode, always add the token even if no metadata
+          // Without metadata, the wallet that minted the token is the creator
+          if (tokenData?.firstMinter?.address !== address) {
+            openModal(
+              'Ownership Verification',
+              'Could not confirm that your wallet created this token.'
+            )
+            setFetchingToken(false)
+            return
+          }
+
           const fallbackToken = {
             contractAddress: token.contractAddress,
             tokenId: token.tokenId,
@@ -374,18 +383,10 @@ function CustomCopyrightForm({ onChange, value, defaultValue }) {
       console.error(err)
 
       if (allowFallback) {
-        // For contract + token ID mode, always add the token even if fetch fails
-        const fallbackToken = {
-          contractAddress: token.contractAddress,
-          tokenId: token.tokenId,
-          metadata: {
-            name: `Token ${token.tokenId}`,
-            displayUri: '',
-            creators: [address],
-            description: `Token ID: ${token.tokenId}, Contract: ${token.contractAddress} - Metadata could not be fetched but token will be included as Tezos verification.`,
-          },
-        }
-        setCurrentToken(fallbackToken)
+        openModal(
+          'Ownership Verification',
+          'Could not check who created this token. Please try again later.'
+        )
       } else {
         // For URL mode, suggest using contract & token ID instead
         openModal(

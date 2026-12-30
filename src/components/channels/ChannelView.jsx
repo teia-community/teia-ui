@@ -133,6 +133,7 @@ export default function ChannelView() {
           channelId,
           content,
           parentId: msg?.parentId,
+          embeds: msg?.embeds,
         })
         refreshMessages()
       } catch (e) {
