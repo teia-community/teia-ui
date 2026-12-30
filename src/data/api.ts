@@ -193,7 +193,7 @@ query objkt($id: String!) {
     tags {
       tag
     }
-    events(where: { _or: [{ implements: {_eq: "SALE"} }, { type: {_in: ["HEN_MINT", "TEIA_SWAP", "HEN_SWAP", "HEN_SWAP_V2", "VERSUM_SWAP", "FA2_TRANSFER", "OBJKT_ASK", "OBJKT_ASK_V2", "OBJKT_ASK_V3", "OBJKT_ASK_V3_PRE", "OBJKT_ASK_V3_2"]} }]}, order_by: [{level: desc}, {opid: desc}]) {
+    events(where: { _or: [{ implements: {_eq: "SALE"} }, { type: {_in: ["HEN_MINT", "TEIA_SWAP", "HEN_SWAP", "HEN_SWAP_V2", "VERSUM_SWAP", "FA2_TRANSFER", "OBJKT_ASK", "OBJKT_ASK_V2", "OBJKT_ASK_V3", "OBJKT_ASK_V3_PRE", "OBJKT_ASK_V3_2", "TEIA_CANCEL_SWAP", "HEN_CANCEL_SWAP", "HEN_CANCEL_SWAP_V2", "VERSUM_CANCEL_SWAP", "OBJKT_RETRACT_ASK", "OBJKT_RETRACT_ASK_V2", "OBJKT_RETRACT_ASK_V3", "OBJKT_RETRACT_ASK_V3_PRE", "OBJKT_RETRACT_ASK_V3_2"]} }]}, order_by: [{level: desc}, {opid: desc}]) {
       timestamp
       implements
       ophash

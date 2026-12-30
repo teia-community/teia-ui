@@ -5,7 +5,7 @@ import { formatRoyalties } from '@utils'
 import { getTimeAgo } from '@utils/time'
 import styles from '@style'
 import { BURN_ADDRESS } from '@constants'
-import { TradeIcon, MintedIcon, SwapIcon, BurnIcon } from '@icons'
+import { TradeIcon, MintedIcon, SwapIcon, BurnIcon, CancelIcon } from '@icons'
 import Button from '@atoms/button/Button'
 import { UserLink } from '@components/user-link'
 import { useObjktDisplayContext } from '..'
@@ -72,7 +72,9 @@ function HistoryRow({ eventType, from, to, editions, price, timestamp }) {
           {getTimeAgo(timestamp)}
         </div>
 
-        <div className={styles.history__ed}>ed. {editions}</div>
+        <div className={styles.history__ed}>
+          {editions ? `ed. ${editions}` : null}
+        </div>
 
         <div className={styles.history__price}>
           {isNumber(price) ? `${parseFloat(price / 1e6)} tez` : null}
@@ -164,6 +166,39 @@ export const History = () => {
                 editions={e.amount}
                 timestamp={e.timestamp}
                 price={e.price}
+              />
+            )
+          }
+          if (
+            [
+              'TEIA_CANCEL_SWAP',
+              'HEN_CANCEL_SWAP',
+              'HEN_CANCEL_SWAP_V2',
+              'VERSUM_CANCEL_SWAP',
+              'OBJKT_RETRACT_ASK',
+              'OBJKT_RETRACT_ASK_V2',
+              'OBJKT_RETRACT_ASK_V3',
+              'OBJKT_RETRACT_ASK_V3_PRE',
+              'OBJKT_RETRACT_ASK_V3_2',
+            ].includes(e.type)
+          ) {
+            return (
+              <HistoryRow
+                key={`t-${e.id}`}
+                eventType={
+                  <>
+                    <CancelIcon size={14} />
+                    <a
+                      href={`https://tzkt.io/${e.ophash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Cancel
+                    </a>
+                  </>
+                }
+                from={<UsernameAndLink event={e} attr="seller" />}
+                timestamp={e.timestamp}
               />
             )
           }
