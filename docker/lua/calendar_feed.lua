@@ -262,7 +262,7 @@ do
     )
     if res and res.status == 200 then
         local decoded = cjson.decode(res.body)
-        if type(decoded) == "table" then keys = decoded end
+        if type(decoded) == "table" and #decoded > 0 then keys = decoded end
     end
 end
 
