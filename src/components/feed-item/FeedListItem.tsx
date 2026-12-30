@@ -98,6 +98,7 @@ export const FeedListItem = ({ nft }: { nft: NFT }) => {
       ref={ref}
       className={styles.list_row}
       aria-label={`OBJKT ${nft.token_id}: ${nft.name}`}
+      data-token-id={nft.token_id}
     >
       <Link
         aria-label={`View OBJKT ${nft.token_id}: ${nft.name}`}
