@@ -13,6 +13,8 @@ import classNames from 'classnames'
 import { Button, Secondary } from '@atoms/button'
 import Tour from '@components/tour'
 import { useUserStore } from '@context/userStore'
+import { useUsers } from '@data/swr'
+import { missingData } from '@utils/collab-participants.mjs'
 import { COLLECTIONS_DAO_FEE_PERCENT } from '@constants'
 
 // Shared by the Create and Collections tabs; the fee step only exists on
@@ -60,6 +62,12 @@ export const CreateCollaboration = ({ isCollection = false }) => {
     (c) => !!c.shares && validAddress(c.address)
   )
 
+  const participants = [...collaborators, ...beneficiaries]
+  const [names] = useUsers(
+    participants.map((p) => p.address).filter((a) => a && validAddress(a))
+  )
+  const missing = missingData(collaborators)
+
   // Seed the default collaborator when the wallet connects after mount
   const seededDefault = useRef(isCollection && Boolean(address))
   useEffect(() => {
@@ -81,13 +89,8 @@ export const CreateCollaboration = ({ isCollection = false }) => {
       setShowBeneficiariesUI(true)
     }
 
-    if (validCollaborators.length === 0) {
-      // Collections pre-fill the wallet address with blank shares
-      const hasSeededAddress =
-        isCollection && collaborators.some((c) => validAddress(c.address))
-      if (!hasSeededAddress) {
-        setCollaborators([])
-      }
+    if (!editCollaborators && validCollaborators.length === 0) {
+      setCollaborators([])
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editCollaborators, showBeneficiariesUI, validCollaborators.length])
@@ -122,7 +125,8 @@ export const CreateCollaboration = ({ isCollection = false }) => {
     setCollaborators(updatedCollaborators)
   }
 
-  const totalParticipants = validCollaborators.length + beneficiaries.length
+  const totalParticipants =
+    validCollaborators.length + beneficiaries.filter((b) => b.address).length
   const notesClass = classNames(styles.mb2, styles.muted)
   const minimalView = !editCollaborators && (showBeneficiariesUI || showReview)
   const showCollaboratorsTable =
@@ -147,7 +151,8 @@ export const CreateCollaboration = ({ isCollection = false }) => {
   return showReview ? (
     <ReviewStage
       collaborators={validCollaborators}
-      beneficiaries={beneficiaries}
+      beneficiaries={beneficiaries.filter((b) => b.address)}
+      names={names}
       isCollection={isCollection}
       onEdit={() => setShowReview(false)}
     />
@@ -193,6 +198,7 @@ export const CreateCollaboration = ({ isCollection = false }) => {
             collaborators={
               editCollaborators ? collaborators : validCollaborators
             }
+            names={names}
             setCollaborators={setCollaborators}
             minimalView={minimalView}
             onEdit={() => setEditCollaborators(true)}
@@ -214,6 +220,7 @@ export const CreateCollaboration = ({ isCollection = false }) => {
           collaborators={collaborators}
           onClick={() => setEditCollaborators(false)}
           tourTarget="collab-next"
+          disabled={missing.addresses + missing.shares > 0}
         />
       )}
 
@@ -222,6 +229,8 @@ export const CreateCollaboration = ({ isCollection = false }) => {
           totalParticipants={totalParticipants}
           totalShares={totalShares}
           beneficiaries={beneficiaries}
+          names={names}
+          collaborators={collaborators}
           setBeneficiaries={setBeneficiaries}
           minimalView={showReview}
           onComplete={() => setShowReview(true)}

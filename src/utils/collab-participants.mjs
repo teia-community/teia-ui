@@ -47,3 +47,43 @@ export function addPastedList(participants, text) {
   }
   return { rows, skipped, hasShares }
 }
+
+/** What misses before these participants can go in a contract. */
+export function missingData(participants) {
+  const isAddress = (address) =>
+    /^(tz[1-4]|KT1)[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)
+  const started = participants.filter((p) => p.address || p.shares)
+  return {
+    addresses: started.filter((p) => !isAddress(p.address)).length,
+    shares: started.filter((p) => isAddress(p.address) && !(p.shares > 0))
+      .length,
+  }
+}
+
+/**
+ * Shares for each of the `count` people without any: an equal part of what is
+ * left of 100, or as much as the others get on average when that is under 1.
+ */
+export function equalShares(count, others) {
+  const given = others.map((p) => p.shares).filter((shares) => shares > 0)
+  const total = given.reduce((sum, shares) => sum + shares, 0)
+  const part = (100 - total) / count
+  const shares = part < 1 && given.length ? total / given.length : part
+  return Math.max(Math.floor(shares * 100 + 1e-6) / 100, 0.01)
+}
+
+/** One entry per address for the contract, also when someone is listed twice. */
+export function contractShares(collaborators, beneficiaries) {
+  const data = {}
+  const add = (isCore) => (participant) => {
+    const { address, shares } = participant
+    if (!shares) return
+    data[address] = {
+      share: (data[address]?.share || 0) + Math.floor(shares * 1000),
+      isCore: isCore || Boolean(data[address]?.isCore),
+    }
+  }
+  collaborators.forEach(add(true))
+  beneficiaries.forEach(add(false))
+  return data
+}

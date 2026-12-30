@@ -2,14 +2,17 @@ import { useState, Fragment } from 'react'
 import styles from '../index.module.scss'
 import { Button, Secondary } from '@atoms/button'
 import { BeneficiaryRow, collaboratorTemplate } from '..'
-import { addPastedList } from '@utils/collab-paste.mjs'
+import { addPastedList, missingData } from '@utils/collab-participants.mjs'
 import classNames from 'classnames'
 import { ProjectList } from './ProjectList'
+import { MissingData } from './MissingData'
 import { SkippedLines } from './SkippedLines'
 import AddCollaboratorsButton from './AddCollaboratorsButton'
 
 export const BeneficiariesUI = ({
   beneficiaries,
+  names,
+  collaborators,
   setBeneficiaries,
   onSelectPercentage,
   totalParticipants,
@@ -78,7 +81,12 @@ export const BeneficiariesUI = ({
   const validBeneficiaries = beneficiaries.filter((b) => b.address && b.shares)
   const lastBenefactor = beneficiaries[beneficiaries.length - 1]
   const disableAddButton = lastBenefactor ? !lastBenefactor.address : true
-  const noCollaborators = totalParticipants === beneficiaries.length
+  const noCollaborators =
+    totalParticipants === beneficiaries.filter((b) => b.address).length
+  const incomplete = [collaborators, beneficiaries].some((list) => {
+    const { addresses, shares } = missingData(list)
+    return addresses + shares > 0
+  })
 
   return (
     <Fragment>
@@ -107,6 +115,7 @@ export const BeneficiariesUI = ({
                 <BeneficiaryRow
                   key={`beneficiary-${index}`}
                   beneficiary={beneficiary}
+                  name={names[beneficiary.address]?.alias || beneficiary.name}
                   onUpdate={(beneficiaryData) =>
                     onUpdate(index, beneficiaryData)
                   }
@@ -142,6 +151,11 @@ export const BeneficiariesUI = ({
       )}
 
       <SkippedLines lines={skipped} />
+      <MissingData
+        participants={beneficiaries}
+        others={collaborators}
+        onChange={setBeneficiaries}
+      />
 
       <ProjectList beneficiaries={beneficiaries} onSelect={addBeneficiary} />
 
@@ -150,13 +164,14 @@ export const BeneficiariesUI = ({
           threshold={1}
           collaborators={beneficiaries}
           onClick={onComplete}
+          disabled={incomplete}
         />
       )}
 
       {(validBeneficiaries.length === 0 || totalParticipants < 2) && (
         <div className={styles.mt2}>
           {totalParticipants >= 2 && (
-            <Button shadow_box onClick={onComplete}>
+            <Button shadow_box onClick={onComplete} disabled={incomplete}>
               Skip
             </Button>
           )}

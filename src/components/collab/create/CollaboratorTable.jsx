@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { CollaboratorRow, collaboratorTemplate } from '..'
-import { addPastedList } from '@utils/collab-paste.mjs'
+import { addPastedList, equalShares } from '@utils/collab-participants.mjs'
+import { MissingData } from './MissingData'
 import { SkippedLines } from './SkippedLines'
 import styles from '../index.module.scss'
 
 export const CollaboratorTable = ({
   collaborators,
+  names,
   setCollaborators,
   availableShares,
   minimalView,
@@ -59,11 +61,9 @@ export const CollaboratorTable = ({
   // Handle a pasted list: split equally, unless it has shares
   const onPasteMulti = (text) => {
     const { rows, skipped, hasShares } = addPastedList(collaborators, text)
-    const equalShares = Math.floor(100 / rows.length) || 1
+    const shares = Math.floor(equalShares(rows.length, [])) || 1
 
-    setCollaborators(
-      hasShares ? rows : rows.map((row) => ({ ...row, shares: equalShares }))
-    )
+    setCollaborators(hasShares ? rows : rows.map((row) => ({ ...row, shares })))
     setSkipped(skipped)
   }
 
@@ -85,6 +85,7 @@ export const CollaboratorTable = ({
               <CollaboratorRow
                 key={`collaborator-${index}`}
                 collaborator={collaborator}
+                name={names[collaborator.address]?.alias}
                 availableShares={availableShares}
                 onUpdate={(collabData) => onUpdate(index, collabData)}
                 onRemove={() => removeCollaborator(index)}
@@ -114,6 +115,7 @@ export const CollaboratorTable = ({
         )}
       </table>
       <SkippedLines lines={skipped} />
+      <MissingData participants={collaborators} onChange={setCollaborators} />
     </div>
   )
 }

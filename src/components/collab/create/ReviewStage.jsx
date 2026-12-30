@@ -1,6 +1,7 @@
 import { Container } from '@atoms/layout'
 import styles from '../index.module.scss'
 import { groupShareTotal } from '@utils/collab'
+import { contractShares } from '@utils/collab-participants.mjs'
 import { Button } from '@atoms/button'
 import { Fragment } from 'react'
 import { useCollabStore } from '@context/collabStore'
@@ -9,6 +10,7 @@ import { DAO_TREASURY_CONTRACT, COLLECTIONS_DAO_FEE_PERCENT } from '@constants'
 export const ReviewStage = ({
   collaborators,
   beneficiaries,
+  names,
   isCollection = false,
   onEdit,
 }) => {
@@ -25,31 +27,7 @@ export const ReviewStage = ({
     // shares should be object where keys are addresses and
     // values are natural numbers (it is not required to have 100% in the sum)
     // admin will be the signed in address that creates it
-    const participantData = {}
-
-    const validCollaborators = collaborators
-      .filter((b) => b.shares)
-      .map((collaborator) => ({
-        ...collaborator,
-        role: 'collaborator',
-      }))
-
-    const validBeneficiaries = beneficiaries
-      .filter((b) => b.shares)
-      .map((beneficiary) => ({
-        ...beneficiary,
-        role: 'benefactor',
-      }))
-
-    const allParticipants = validCollaborators.concat(validBeneficiaries)
-
-    Object.values(allParticipants).forEach(
-      (participant) =>
-        (participantData[participant.address] = {
-          share: parseFloat(Math.floor(participant.shares * 1000)),
-          isCore: participant.role === 'collaborator',
-        })
-    )
+    const participantData = contractShares(collaborators, beneficiaries)
 
     // Collections:
     // - automatically add the Teia multisig as a hidden fee beneficiary
@@ -63,8 +41,9 @@ export const ReviewStage = ({
         (scaledTotal * COLLECTIONS_DAO_FEE_PERCENT) /
           (100 - COLLECTIONS_DAO_FEE_PERCENT)
       )
+      const treasury = participantData[DAO_TREASURY_CONTRACT]
       participantData[DAO_TREASURY_CONTRACT] = {
-        share: daoShare,
+        share: (treasury?.share || 0) + daoShare,
         isCore: false,
       }
     }
@@ -97,7 +76,8 @@ export const ReviewStage = ({
           </thead>
           <tbody>
             {collaborators.map((collaborator) => {
-              const { address, shares, name } = collaborator
+              const { address, shares } = collaborator
+              const name = names[address]?.alias
               const percentage = ((shares / totalShares) * 100).toFixed(2)
               return (
                 <tr key={address}>
@@ -136,7 +116,8 @@ export const ReviewStage = ({
             </thead>
             <tbody>
               {beneficiaries.map((collaborator) => {
-                const { address, shares, name } = collaborator
+                const { address, shares } = collaborator
+                const name = names[address]?.alias || collaborator.name
                 const percentage = ((shares / totalShares) * 100).toFixed(2)
                 return (
                   <tr key={address}>

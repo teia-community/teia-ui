@@ -5,12 +5,12 @@ import styles from '../index.module.scss'
 import inputStyles from '@atoms/input/index.module.scss'
 import { CloseIcon } from '@icons'
 import classNames from 'classnames'
-import { GetUserMetadata } from '@data/api'
 import { validAddress } from '@utils/collab'
-import { isPastedList } from '@utils/collab-paste.mjs'
+import { isPastedList } from '@utils/collab-participants.mjs'
 
 export const CollaboratorRow = ({
   collaborator,
+  name,
   onUpdate,
   onAdd,
   onRemove,
@@ -18,7 +18,6 @@ export const CollaboratorRow = ({
   minimalView,
   onEdit,
 }) => {
-  const [meta, setMeta] = useState()
   const [address, setAddress] = useState(collaborator.address)
 
   // TODO: implement .tez address resolution
@@ -39,19 +38,7 @@ export const CollaboratorRow = ({
     if (isValid && !shares && sharesRef.current) {
       sharesRef.current.focus()
     }
-
-    if (isValid) {
-      console.debug('valid address, checking meta', meta, address)
-      if (!meta || (meta && meta.tzprofile !== address)) {
-        GetUserMetadata(address).then(({ data }) => {
-          console.debug('Data from user meta query', data)
-          setMeta(data)
-        })
-      }
-    } else {
-      setMeta()
-    }
-  }, [address, shares, meta])
+  }, [address, shares])
 
   const _update = (field, value) => {
     // If we have a list, don't handle here
@@ -77,9 +64,6 @@ export const CollaboratorRow = ({
     }
   }
 
-  const collaboratorName = meta ? meta.alias : null
-  const placeholderText =
-    collaboratorName || `${!address ? `(tz... or KT...)` : ''}`
   /**
    * In some situations we may want to show less UI information
    * eg. when adding benefactors, you don't need the whole
@@ -88,7 +72,7 @@ export const CollaboratorRow = ({
   return minimalView ? (
     <tr className={styles.row} onClick={onEdit}>
       <td className={styles.cellWithPadding}>
-        {collaboratorName && <p>{collaboratorName}</p>}
+        {name && <p>{name}</p>}
         <span>{address}</span>
       </td>
       <td className={styles.cellWithPadding}>{collaborator.shares} Shares</td>
@@ -98,12 +82,12 @@ export const CollaboratorRow = ({
       <td className={styles.addressCell}>
         <div className={cellClass}>
           <label>
-            <p>{'Address'}</p>
+            <p>Address{name && ` · ${name}`}</p>
             <textarea
               rows={1}
               className={styles.textInput}
               onChange={(event) => _update('address', event.target.value)}
-              placeholder={placeholderText}
+              placeholder="(tz... or KT...)"
               value={address || ''}
             />
           </label>
