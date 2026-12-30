@@ -25,7 +25,7 @@ const Collaborate = () => {
     const clb = (originationOpHash) => {
       console.debug({ originationOpHash })
       if (originationOpHash) {
-        navigate('/')
+        navigate('/collaborate')
       }
     }
     const unsubscribe = useCollabStore.subscribe(

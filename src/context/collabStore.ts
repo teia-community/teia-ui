@@ -18,8 +18,7 @@ import { packData, Packer } from '@utils/swap'
 interface CollabState {
   originatedContract?: string
   originationOpHash?: string
-  originatedProxy?: string
-  findOriginatedContractFromOpHash: (hash: string) => void
+  findOriginatedContractFromOpHash: (hash: string, isRetry?: boolean) => void
   sign: (objktID: string) => void
 }
 
@@ -28,12 +27,14 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
     persist(
       (set, get) => ({
         originatedContract: undefined,
-        findOriginatedContractFromOpHash: async (hash) => {
+        findOriginatedContractFromOpHash: async (hash, isRetry) => {
           const step = useModalStore.getState().step
           const closeModal = useModalStore.getState().close
           const showModal = useModalStore.getState().show
 
-          step('Originating Contract', 'Checking network for collab contract')
+          if (!isRetry) {
+            step('Originating Contract', 'Checking network for collab contract')
+          }
 
           axios
             .get(`https://api.tzkt.io/v1/operations/originations/${hash}`)
@@ -67,6 +68,8 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
                 setTimeout(() => {
                   closeModal()
                 }, 2500)
+              } else if (isRetry) {
+                return
               } else {
                 console.log('missing data')
 
@@ -106,7 +109,7 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
           // Clear any existing calls
           set({
             originationOpHash: undefined,
-            originatedProxy: undefined,
+            originatedContract: undefined,
           })
 
           // Show progress during creation
@@ -134,6 +137,12 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
       {
         name: 'collab',
         storage: createJSONStorage(() => localStorage), // or sessionStorage?
+        // only a creation in progress has to survive a reload
+        merge: (persisted, current) => ({
+          ...current,
+          originationOpHash: (persisted as CollabState | undefined)
+            ?.originationOpHash,
+        }),
       }
     )
   )
