@@ -47,7 +47,6 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   // const [managedCollabs, setManagedCollabs] = useState([])
   const [loadingCollabs, setLoadingCollabs] = useState(true)
 
-  const [checkInterval, setCheckInterval] = useState(30)
   const [timerEndDate, setTimerEndDate] = useState()
 
   // TODO - maybe allow manual input of a KT address
@@ -61,10 +60,13 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
     if (!(originationOpHash && !timerEndDate)) {
       return
     }
+    findOriginatedContractFromOpHash(originationOpHash)
+
+    // check again when the countdown ends
     const timerDate = new Date()
-    timerDate.setTime(timerDate.getTime() + checkInterval * 1000)
+    timerDate.setTime(timerDate.getTime() + 10 * 1000)
     setTimerEndDate(timerDate)
-  }, [originationOpHash, timerEndDate, checkInterval])
+  }, [originationOpHash, timerEndDate, findOriginatedContractFromOpHash])
 
   useEffect(() => {
     if (!address) {
@@ -101,10 +103,6 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   }, [address, originatedContract, showAdminOnly])
 
   const _onTimerComplete = () => {
-    // only the first check reports to the user, the retries are silent
-    findOriginatedContractFromOpHash(originationOpHash, checkInterval === 10)
-    setCheckInterval(10)
-    // starts a new countdown, for as long as the contract isn't found
     setTimerEndDate(undefined)
   }
 
