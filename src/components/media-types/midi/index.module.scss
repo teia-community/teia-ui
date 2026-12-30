@@ -15,6 +15,7 @@
   flex-direction: row;
   column-gap: 1rem;
   width: 100%;
+  margin-top: 1rem;
   background: #f2f5f6;
   border-radius: 2rem;
   align-items: center;
@@ -102,15 +103,6 @@
     margin: 0 auto !important;
     display: block !important;
   }
-
-  i {
-    margin: 0 auto;
-    display: block;
-    font-size: smaller;
-    font-style: italic;
-    line-height: 1.2;
-    margin-bottom: 1rem;
-  }
 }
 .feed_container {
   .button {
@@ -121,21 +113,5 @@
     width: 70%;
     display: flex;
     justify-content: center;
-  }
-
-  .playerButton {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .playerButton i {
-    font-size: smaller;
-    font-style: italic;
-    line-height: 1.2;
-    background: rgba(0, 0, 0, 0.7);
-    padding: 0.5rem;
-    border-radius: 2px;
-    text-align: center;
   }
 }
