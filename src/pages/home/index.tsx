@@ -28,7 +28,8 @@ export const feedComponentMap: FeedComponentMap = {
     <FEEDS.TagFeed tag="tezospride" namespace="tezospride" />
   ),
   '🇮🇷 Iran': FEEDS.IranFeed,
-  'Quake Aid': FEEDS.QuakeFeed,
+  '🇲🇦 Quake Aid Morocco': FEEDS.MoroccoQuakeFeed,
+  '🇹🇷🇸🇾 Quake Aid Turkey/Syria': FEEDS.QuakeFeed,
   '🇵🇰 Pakistan': FEEDS.PakistanFeed,
   '🇺🇦 Ukraine': FEEDS.UkraineFeed,
   '🇵🇸 Tez4Pal': FEEDS.Tez4PalFeed,
