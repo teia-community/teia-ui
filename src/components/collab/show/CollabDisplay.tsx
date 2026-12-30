@@ -7,10 +7,14 @@ import { CollaboratorType } from '@constants'
 import { Loading } from '@atoms/loading'
 import { useDisplayStore } from '@pages/profile'
 import Creations from '@pages/profile/creations'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import type { SplitContract } from '@types'
 
-export const CollabDisplay = () => {
+export const CollabDisplay = ({
+  children = <Creations />,
+}: {
+  children?: ReactNode
+}) => {
   const { address: id, name } = useParams()
 
   const { data, error } = useSWR(
@@ -59,5 +63,5 @@ export const CollabDisplay = () => {
     return <Navigate to={`${PATH.ISSUER}/${id}`} replace />
   }
 
-  return <Creations />
+  return children
 }

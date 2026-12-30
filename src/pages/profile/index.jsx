@@ -4,7 +4,7 @@ import { Loading } from '@atoms/loading'
 import { Page } from '@atoms/layout'
 import { useParams, useSearchParams, Outlet } from 'react-router'
 import useSWR from 'swr'
-import { getUser } from '@data/api'
+import { fetchGraphQL, getUser } from '@data/api'
 import { GetUserMetadata } from '@data/api'
 import { useModerationSettings } from '@hooks/use-settings'
 import { validateAddress, ValidationResult } from '@taquito/utils'
@@ -60,6 +60,48 @@ async function fetchUserInfo(addressOrSubjkt, type = 'user_address') {
 
   return user
 }
+
+/** Whether a contract owns or sells OBJKTs that others made. */
+function useHasCollection(address) {
+  const { data } = useSWR(
+    address?.startsWith('KT') ? ['has-collection', address] : null,
+    async () => {
+      const { data } = await fetchGraphQL(
+        `query HasCollection($address: String!) {
+          holdings(
+            where: {
+              holder_address: { _eq: $address }
+              token: {
+                artist_address: { _neq: $address }
+                metadata_status: { _eq: "processed" }
+              }
+              amount: { _gt: "0" }
+            }
+            limit: 1
+          ) {
+            token_id
+          }
+          listings(
+            where: {
+              token: { artist_address: { _neq: $address } }
+              seller_address: { _eq: $address }
+              status: { _eq: "active" }
+            }
+            limit: 1
+          ) {
+            token_id
+          }
+        }`,
+        'HasCollection',
+        { address }
+      )
+      return data?.holdings.length > 0 || data?.listings.length > 0
+    },
+    { revalidateOnFocus: false }
+  )
+  return data
+}
+
 const PROFILE_TOUR = [
   { target: 'name', text: "The user's name: their SUBJKT, or alias." },
   {
@@ -136,6 +178,8 @@ export default function Display() {
   // Exact comment count for the Comments tab badge (hidden excluded)
   const { data: commentCount = 0 } = useUserCommentCount(user?.address)
 
+  const hasCollection = useHasCollection(user?.address)
+
   if (error) {
     throw error
   }
@@ -165,6 +209,12 @@ export default function Display() {
     { title: 'Curations', to: 'curations', tour: 'curations' },
   ]
 
+  const isContract = user.address.startsWith('KT')
+  // The other tabs are for wallets
+  const tabs = isContract
+    ? TABS.filter(({ to }) => ['', 'collection'].includes(to))
+    : TABS
+
   return (
     <Page feed title={user.alias}>
       {overridePopup ? (
@@ -178,9 +228,9 @@ export default function Display() {
         <>
           <Tour name="profile" steps={PROFILE_TOUR} />
           <Profile user={user} />
-          {user.address.substr(0, 2) !== 'KT' && (
+          {(!isContract || hasCollection) && (
             <div className={styles.menu}>
-              <Tabs tabs={TABS} tourTarget="tabs" />
+              <Tabs tabs={tabs} tourTarget="tabs" />
 
               {/* <div className={styles.filter}>
           <Button
