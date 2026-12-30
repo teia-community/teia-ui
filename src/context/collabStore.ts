@@ -18,7 +18,7 @@ import { packData, Packer } from '@utils/swap'
 interface CollabState {
   originatedContract?: string
   originationOpHash?: string
-  findOriginatedContractFromOpHash: (hash: string, isRetry?: boolean) => void
+  findOriginatedContractFromOpHash: (hash: string) => void
   sign: (objktID: string) => void
 }
 
@@ -27,15 +27,7 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
     persist(
       (set, get) => ({
         originatedContract: undefined,
-        findOriginatedContractFromOpHash: async (hash, isRetry) => {
-          const step = useModalStore.getState().step
-          const closeModal = useModalStore.getState().close
-          const showModal = useModalStore.getState().show
-
-          if (!isRetry) {
-            step('Originating Contract', 'Checking network for collab contract')
-          }
-
+        findOriginatedContractFromOpHash: async (hash) => {
           axios
             .get(`https://api.tzkt.io/v1/operations/originations/${hash}`)
             .then((response) => {
@@ -58,32 +50,7 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
                   'Saved state originatedContract',
                   originatedContract
                 )
-
-                // We have got our contract address
-                step(
-                  'Originating Contract',
-                  'Collaborative contract created successfully'
-                )
-
-                setTimeout(() => {
-                  closeModal()
-                }, 2500)
-              } else if (isRetry) {
-                return
-              } else {
-                console.log('missing data')
-
-                // We have got our contract address
-                showModal(
-                  'Originating Contract (Error)',
-                  'Sorry, there was possibly an error creating the collaborative contract - please check tzkt.io for your wallet address'
-                )
               }
-
-              // Hide after 2 seconds
-              setTimeout(() => {
-                closeModal()
-              }, 2000)
             })
         },
 
