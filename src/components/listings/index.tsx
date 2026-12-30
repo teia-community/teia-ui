@@ -46,6 +46,7 @@ function ListingRow({
 
   const reswap = useUserStore((st) => st.reswap)
   const cancel = useUserStore((st) => st.cancel)
+  const cancelAsk = useUserStore((st) => st.cancelAsk)
   const isOwnSwap =
     listing.seller_address === address ||
     (proxyAdminAddress === address && listing.seller_address === proxyAddress)
@@ -127,7 +128,11 @@ function ListingRow({
           <Button
             alt={'Click to cancel swap'}
             shadow_box
-            onClick={() => cancel(listing.contract_address, listing.swap_id)}
+            onClick={() =>
+              listing.type.startsWith('OBJKT')
+                ? cancelAsk(listing.contract_address, listing.ask_id!)
+                : cancel(listing.contract_address, listing.swap_id)
+            }
             className={styles.smol}
           >
             cancel

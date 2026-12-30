@@ -105,6 +105,8 @@ interface UserState {
   donate: (amount: number, destinationAddress: string) => OperationReturn
   /** Cancel Swap */
   cancel: (contract: string, swap_id: number) => OperationReturn
+  /** Cancel a listing on objkt.com */
+  cancelAsk: (contract: string, ask_id: string) => OperationReturn
   /** Cancel Swap from V1 */
   cancelV1: (swapid: string) => OperationReturn
   /** Retrieve account from localStorage (beacon mechanism) */
@@ -661,6 +663,25 @@ export const useUserStore = createWithEqualityFn<UserState>()(
             amount: 0,
             storageLimit: 310,
           })
+        },
+
+        cancelAsk: async (contract_address, ask_id) => {
+          const handleOp = get().handleOp
+          const showError = useModalStore.getState().showError
+          const step = useModalStore.getState().step
+
+          step('Cancel Listing', 'Waiting for wallet', true)
+
+          try {
+            const contract = await Tezos.wallet.at(contract_address)
+            const batch = contract.methodsObject.retract_ask(parseInt(ask_id))
+            return await handleOp(batch, 'Cancel Listing', {
+              amount: 0,
+              storageLimit: 310,
+            })
+          } catch (e) {
+            showError('Cancel Listing', e)
+          }
         },
 
         reswap: async (nft, price, swap) => {
