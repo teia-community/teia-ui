@@ -101,8 +101,11 @@ export const CollabContractsOverview = ({ showAdminOnly = false }) => {
   }, [address, originatedContract, showAdminOnly])
 
   const _onTimerComplete = () => {
-    findOriginatedContractFromOpHash(originationOpHash)
+    // only the first check reports to the user, the retries are silent
+    findOriginatedContractFromOpHash(originationOpHash, checkInterval === 10)
     setCheckInterval(10)
+    // starts a new countdown, for as long as the contract isn't found
+    setTimerEndDate(undefined)
   }
 
   if (!address) {
