@@ -1,6 +1,5 @@
 local _M = {}
 local cjson = require "cjson"
-local ustring = require "ustring"
 local str = require "resty.string"
 local hmac = require "hmac"
 
@@ -8,6 +7,7 @@ local IMGPROXY_KEY = os.getenv("IMGPROXY_KEY") or ''
 local IMGPROXY_SALT = os.getenv("IMGPROXY_SALT") or ''
 local IMGPROXY_URL = os.getenv("VITE_IMGPROXY") or ''
 
+local DEFAULT_IMAGE = 'https://teia.art/teia_avatar.png'
 local IPFS_GATEWAY = os.getenv("IPFS_GATEWAY") or "https://nftstorage.link/ipfs/"
 
 function _M.getInfoForCID(cid)
@@ -22,6 +22,11 @@ local ATTR_ESCAPES = { ['"'] = '&quot;', ["'"] = '&#39;', ['<'] = '&lt;', ['>'] 
 
 function _M.clean(input)
     return ngx.re.gsub(input, '"', '')
+end
+
+-- For fields that can be empty: ngx.null is truthy and not a string
+function _M.text(input)
+    return type(input) == 'string' and _M.clean(input) or ''
 end
 
 -- Attribute-context escaping for the meta tags. Deliberately separate from _M.clean:
@@ -57,6 +62,14 @@ function _M.getImgproxyURL(input)
     return input
 end
 
+-- Only files on IPFS are signed: a profile picture can be any address.
+function _M.getSignedURL(options, source)
+    if ngx.re.find(source, '^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{58,})(/[\\w.-]+)*$', 'jo')
+        and not source:find('..', 1, true) then
+        return _M.getImgproxyURL(options .. '/plain/' .. source)
+    end
+end
+
 function _M.findProfileDetails(search)
     local res = ngx.location.capture('/teztok/', {
         method = ngx.HTTP_POST,
@@ -67,9 +80,13 @@ function _M.findProfileDetails(search)
     local profile = {}
     profile['id'] = _M.clean(data['user_address'])
     profile['artist_address'] = _M.clean(data['user_address'])
-    profile['name'] = _M.clean(data['name'])
-    profile['description'] = _M.clean(data['metadata']['data']['description'])
-    profile['image'] = _M.clean(data['metadata']['data']['identicon'])
+    local metadata = type(data['metadata']) == 'table' and data['metadata']['data']
+    metadata = type(metadata) == 'table' and metadata or {}
+    profile['name'] = _M.text(data['name'])
+    if profile['name'] == '' then profile['name'] = profile['id'] end
+    profile['description'] = _M.text(metadata['description'])
+    profile['image'] = _M.text(metadata['identicon'])
+    if profile['image'] == '' then profile['image'] = DEFAULT_IMAGE end
     profile['type'] = 'profile'
     profile['mime_type'] = ''
     return profile
@@ -84,8 +101,9 @@ function _M.findTokenDetails(search)
     local data = cjson.decode(res.body)['data']['token']
     local token = {}
     token['id'] = _M.clean(data['token_id'])
-    token['name'] = (string.len(data['name']) > 0 and _M.clean(data['name']) or "OBJKT#" .. _M.clean(data['token_id']))
-    token['description'] = _M.clean(data['description'])
+    token['name'] = _M.text(data['name'])
+    if token['name'] == '' then token['name'] = 'OBJKT#' .. token['id'] end
+    token['description'] = _M.text(data['description'])
     token['image'] = (data['display_uri'] ~= ngx.null and _M.clean(data['display_uri']) or _M.clean(data['artifact_uri']))
     token['artist_address'] = data['artist_address']
     token['mime_type'] = data['mime_type']
@@ -95,29 +113,26 @@ function _M.findTokenDetails(search)
 end
 
 function _M.injectOpenGraphTags(body, info)
-    -- cleanup old meta tags
-    body = ngx.re.gsub(body, '\n+', '', 'jom') -- I cannot be bothered to do multiline regex stuff
-    body = ngx.re.gsub(body, '<meta.*?property="og.*?/>', '', 'jo')
-    body = ngx.re.gsub(body, '<meta.*?name="twitter.*?/>', '', 'jo')
-    body = ngx.re.gsub(body, '<!-- OPEN GRAPH -->.*?/>', '', 'jo')
+    -- cleanup old meta tags, [^>] keeps each match inside one tag
+    body = ngx.re.gsub(body, '<meta\\s[^>]*?(property="og:|name="(twitter:|description"))[^>]*>\\s*', '', 'jo')
 
-    local url = ngx.var.scheme .. '://' .. ngx.var.host
+    -- the proxy in front handles https
+    local url = (ngx.var.http_x_forwarded_proto or ngx.var.scheme) .. '://' .. ngx.var.host
     local source = ngx.re.sub(info['image'], 'ipfs://', '')
     local image
 
     if info['type'] == 'profile' then
-        local image_info = _M.getInfoForCID(source)
-        local content_type = image_info['Content-Type'] or ''
-        image = _M.getImgproxyURL('/rs:fit:640:0:false/format:webp/plain/' .. source)
+        image = _M.getSignedURL('/rs:fit:640:0:false/format:webp', source)
+        local content_type = image and _M.getInfoForCID(source)['Content-Type']
         if content_type == 'video/mp4' or content_type == 'image/gif' then
-            image = _M.getImgproxyURL('/rs:fit:320:0:false/format:gif/plain/' .. source)
+            image = _M.getSignedURL('/rs:fit:320:0:false/format:gif', source)
         end
     else
         if info['preview_uri'] ~= ngx.null then
             image = IMGPROXY_URL .. info['preview_uri']
         end
         if info['mime_type'] ~= ngx.null and (info['mime_type'] == 'video/mp4' or info['mime_type'] == 'image/gif') then
-            image = _M.getImgproxyURL('/rs:fit:320:0:false/format:gif/plain/' .. source)
+            image = _M.getSignedURL('/rs:fit:320:0:false/format:gif', source)
         end
     end
 
@@ -157,11 +172,20 @@ function _M.injectOpenGraphTags(body, info)
     end
     
     openGraphTags = ngx.re.gsub(openGraphTags, 'ipfs://', IPFS_GATEWAY)
-    local ok, content = pcall(ustring.gsub, body, '<head>', '<head>' .. openGraphTags)
-    if ok and content then
-        return content
+    -- Not gsub: a % in a name or description is special in its replacement
+    local _, head = body:find('<head>', 1, true)
+    if head then
+        return body:sub(1, head) .. openGraphTags .. body:sub(head + 1)
     end
     return body
+end
+
+-- The page with the tags of one token or profile, or as it is when that fails
+function _M.addPreview(body, findDetails, search)
+    local ok, content = pcall(function()
+        return _M.injectOpenGraphTags(body, findDetails(search))
+    end)
+    return ok and content or body
 end
 
 return _M

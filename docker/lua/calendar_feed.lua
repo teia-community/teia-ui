@@ -8,7 +8,8 @@
 --
 -- Assumes the following nginx wiring (added by a teammate):
 --   * internal `location ^~ /tzkt/`  → proxy_pass https://api.tzkt.io/
---   * existing `location /ipfs/`      → gateway, driven by `vars = { cid = ... }`
+--   * internal `location ^~ /ipfsmsg/` → proxy_pass https://ipfsmsg.teia.art/ipfs/,
+--     where the event documents are pinned
 --   * `lua_shared_dict calendar_feed 1m`
 --   * this file mounted as the content handler for the /calendar.ics location,
 --     with `default_type "text/calendar; charset=utf-8"` + Content-Disposition.
@@ -78,8 +79,19 @@ local function is_zoned(iso)
     return iso:match("T.*Z$") ~= nil or iso:match("T.*[+-]%d%d:%d%d$") ~= nil
 end
 
-local function has_date_prefix(iso)
-    return iso:match("^%d%d%d%d%-%d%d%-%d%d") ~= nil
+-- A date (and time) that exists. One that doesn't can make a calendar app
+-- refuse the whole feed.
+local function is_date(iso)
+    if type(iso) ~= "string" then return false end
+    local ys, ms, ds, rest = iso:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)(.*)$")
+    if not ys then return false end
+    local y, m, d = tonumber(ys), tonumber(ms), tonumber(ds)
+    if m < 1 or m > 12 or d < 1 then return false end
+    local yy, mm, dd = civil_from_days(days_from_civil(y, m, d))
+    if yy ~= y or mm ~= m or dd ~= d then return false end
+    if rest == "" then return true end
+    local h, mi = rest:match("^T(%d%d):(%d%d)")
+    return h ~= nil and tonumber(h) < 24 and tonumber(mi) < 60
 end
 
 -- ---------------------------------------------------------------------------
@@ -103,15 +115,15 @@ local function sanitize_url(url)
 end
 
 -- Escape SUMMARY/DESCRIPTION/LOCATION/CATEGORIES text per RFC 5545 3.3.11.
--- Order matters: backslash first, then ; , then , then CR?LF -> \n.
+-- Order matters: backslash first, then ; , then , then line breaks -> \n.
 local function escape_text(v)
     v = tostring(v == nil and "" or v)
     v = v:gsub("\\", "\\\\")
     v = v:gsub(";", "\\;")
     v = v:gsub(",", "\\,")
     v = v:gsub("\r\n", "\\n") -- CRLF first...
-    v = v:gsub("\n", "\\n")   -- ...then lone LF; a lone CR is left as-is (matches /\r?\n/)
-    return v
+    v = v:gsub("[\r\n]", "\\n") -- ...then a lone CR or LF
+    return strip_breaks(v)
 end
 
 -- ---------------------------------------------------------------------------
@@ -185,16 +197,21 @@ local function str_field(v)
     return nil
 end
 
+local function is_count(v)
+    return type(v) == "number" and v % 1 == 0 and v >= 1 and v < 100000
+end
+
 local VALID_FREQS = { DAILY = true, WEEKLY = true, MONTHLY = true, YEARLY = true }
 
 -- Build an RRULE value (mirror ics.mjs buildRRule). `until` is a reserved word
 -- in Lua, so recurrence's until field is read via bracket access throughout.
 local function build_rrule(rec, start)
     local parts = { "FREQ=" .. rec.freq }
-    local interval = math.max(1, tonumber(rec.interval) or 1)
-    if interval > 1 then parts[#parts + 1] = "INTERVAL=" .. interval end
-    if truthy(rec.count) then
-        parts[#parts + 1] = "COUNT=" .. math.max(1, tonumber(rec.count) or 1)
+    if is_count(rec.interval) and rec.interval > 1 then
+        parts[#parts + 1] = "INTERVAL=" .. rec.interval
+    end
+    if is_count(rec.count) then
+        parts[#parts + 1] = "COUNT=" .. rec.count
     elseif truthy(rec["until"]) then
         parts[#parts + 1] = "UNTIL=" .. format_until(rec["until"], start)
     end
@@ -237,7 +254,7 @@ local function is_hidden(value)
     return value.hidden == true or value.hidden == "true"
 end
 
-local keys = {}
+local keys
 do
     local res = ngx.location.capture(
         "/tzkt/v1/contracts/" .. CONTRACT ..
@@ -245,9 +262,18 @@ do
     )
     if res and res.status == 200 then
         local decoded = cjson.decode(res.body)
-        if type(decoded) == "table" then keys = decoded end
+        if type(decoded) == "table" and #decoded > 0 then keys = decoded end
     end
-    -- On any failure keys stays empty: the feed still renders, just eventless.
+end
+
+-- Never answer with an empty feed because TzKT failed: calendar apps would drop
+-- every event. Send the last good one, or an error so they keep what they have.
+if not keys then
+    local last = store and store:get("last")
+    if not last then return ngx.exit(ngx.HTTP_SERVICE_UNAVAILABLE) end
+    store:set("ics", last, 60)
+    ngx.print(last)
+    return
 end
 
 local dtstamp = os.date("!%Y%m%dT%H%M%SZ")
@@ -264,18 +290,21 @@ local lines = {
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
 }
 
+local complete = true
+
 for _, entry in ipairs(keys) do
     local value = entry.value
     if type(value) == "table" and not is_hidden(value) then
         local bare = (tostring(value.current_cid or ""):gsub("^ipfs://", ""))
-        local res = ngx.location.capture("/ipfs/", { vars = { cid = bare } })
+        local res = bare:match("^%w+$") and ngx.location.capture("/ipfsmsg/" .. bare)
+        if res and res.status ~= 200 then complete = false end
         if res and res.status == 200 then
             local doc = cjson.decode(res.body)
             local start = type(doc) == "table" and doc.startDate or nil
             -- One malformed document must only drop its own event, never the
-            -- feed: skip unless startDate is date-prefixed (ics.mjs guard).
-            if type(start) == "string" and has_date_prefix(start) then
-                local end_val = str_field(doc.endDate)
+            -- feed: skip unless startDate is a date that exists.
+            if is_date(start) then
+                local end_val = is_date(doc.endDate) and doc.endDate or nil
 
                 lines[#lines + 1] = "BEGIN:VEVENT"
                 lines[#lines + 1] = "UID:" .. strip_breaks("chain-" .. tostring(entry.key) .. "@teia.art")
@@ -302,11 +331,11 @@ for _, entry in ipairs(keys) do
                 -- supported freq and a date-shaped (or absent) until.
                 local rec = doc.recurrence
                 if type(rec) == "table" and VALID_FREQS[rec.freq]
-                    and (not truthy(rec["until"]) or has_date_prefix(tostring(rec["until"]))) then
+                    and (not truthy(rec["until"]) or is_date(rec["until"])) then
                     lines[#lines + 1] = "RRULE:" .. build_rrule(rec, start)
                 end
 
-                lines[#lines + 1] = "SUMMARY:" .. escape_text(doc.title)
+                lines[#lines + 1] = "SUMMARY:" .. escape_text(str_field(doc.title) or "Untitled event")
 
                 local description = str_field(doc.description)
                 if description then
@@ -320,7 +349,9 @@ for _, entry in ipairs(keys) do
                 local tags = doc.tags
                 if type(tags) == "table" and #tags > 0 then
                     local cats = {}
-                    for _, t in ipairs(tags) do cats[#cats + 1] = escape_text(t) end
+                    for _, t in ipairs(tags) do
+                        if str_field(t) then cats[#cats + 1] = escape_text(t) end
+                    end
                     lines[#lines + 1] = "CATEGORIES:" .. table.concat(cats, ",")
                 end
 
@@ -345,7 +376,9 @@ for i = 1, #lines do folded[i] = fold_line(lines[i]) end
 local body = table.concat(folded, "\r\n") .. "\r\n"
 
 if store then
-    store:set("ics", body, 1800)
+    -- Try again sooner when a document could not be read
+    store:set("ics", body, complete and 1800 or 300)
+    store:set("last", body)
 end
 
 ngx.print(body)
