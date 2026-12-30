@@ -656,7 +656,7 @@ export const mockData = [
 ]
 
 export const createProxySchema = `
-(map address (pair (bool %isCore) (nat %share))))
+(map address (pair (bool %isCore) (nat %share)))
 `
 
 export const teiaSwapSchema = `

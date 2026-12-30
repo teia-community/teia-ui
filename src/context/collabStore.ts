@@ -115,18 +115,24 @@ export const useCollabStore = createWithEqualityFn<CollabState>()(
           // Show progress during creation
           step('Originate', 'creating collaborative contract')
 
-          const participantMap = MichelsonMap.fromLiteral(participantData)
-          const packDataParams = packData(participantMap, createProxySchema)
+          let op
+          try {
+            const participantMap = MichelsonMap.fromLiteral(participantData)
+            const packDataParams = packData(participantMap, createProxySchema)
 
-          // Pack hex data for origination call
-          const { packed } = await Packer.packData(packDataParams)
+            // Pack hex data for origination call
+            const { packed } = await Packer.packData(packDataParams)
 
-          // Blockchain ops
-          const contract = await Tezos.wallet.at(PROXY_FACTORY_CONTRACT)
-          const op = contract.methodsObject.create_proxy({
-            params: packed,
-            templateName: 'hic_proxy',
-          })
+            // Blockchain ops
+            const contract = await Tezos.wallet.at(PROXY_FACTORY_CONTRACT)
+            op = contract.methodsObject.create_proxy({
+              params: packed,
+              templateName: 'hic_proxy',
+            })
+          } catch (e) {
+            useModalStore.getState().showError('Originate', e)
+            return
+          }
 
           const opHash = await handleOp(op, 'Originate', { amount: 0 })
           set({
