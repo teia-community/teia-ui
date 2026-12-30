@@ -1,3 +1,4 @@
+import { readTzktLevels } from '../tzkt'
 import type { TzktEvent } from './poll-comments-types'
 
 const TZKT_API = import.meta.env.VITE_TZKT_API
@@ -30,6 +31,7 @@ export async function fetchEventsPage<P>(
   }
 
   const res = await fetch(url.toString())
+  readTzktLevels(res.headers)
   if (!res.ok) {
     throw new Error(`TzKT error: ${res.status}`)
   }
@@ -96,9 +98,7 @@ export async function fetchTransactionsByOpHash(opHash: string): Promise<
     status: string
   }[]
 > {
-  const res = await fetch(
-    `${TZKT_API}/v1/operations/transactions/${opHash}`
-  )
+  const res = await fetch(`${TZKT_API}/v1/operations/transactions/${opHash}`)
   if (!res.ok) {
     throw new Error(`TzKT error: ${res.status}`)
   }

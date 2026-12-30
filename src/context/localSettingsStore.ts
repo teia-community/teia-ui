@@ -15,16 +15,10 @@ const VIEW_MODES: ViewMode[] = ['single', 'masonry', 'list']
 
 export type Theme = 'dark' | 'light' | 'kawaii' | 'aqua' | 'coffee' | 'midnight'
 
-export const rpc_nodes = [
-  'https://tezos-mainnet.octez.io/',
-  'https://tcinfra.net/rpc/tezos/mainnet',
-  'https://mainnet.smartpy.io',
-  'https://rpc.tzbeta.net',
-  'https://rpc.tzkt.io/mainnet',
-  'https://mainnet.teia.rocks',
-  'https://teia.art/rpc',
+export const rpc_nodes: string[] = [
+  ...import.meta.env.VITE_TEZOS_RPC_NODES.split(','),
   'custom',
-] as const
+]
 
 type FeedType = (typeof FEED_LIST)[number]
 
@@ -99,7 +93,7 @@ const defaultValues = {
   theme: 'dark' as Theme,
   themeDark: 'dark' as Theme,
   themeLight: 'light' as Theme,
-  rpcNode: rpc_nodes[5],
+  rpcNode: rpc_nodes[0],
   customRpcNode: '',
   tilted: false,
   imgproxy: true,
@@ -224,12 +218,12 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
               if ((state.startFeed as string) === 'Quake Aid') {
                 state.startFeed = '🇹🇷🇸🇾 Quake Aid Turkey/Syria'
               }
-              const isValid = rpc_nodes.includes(state.rpcNode as any)
+              const isValid = rpc_nodes.includes(state.rpcNode)
               if (!isValid) {
                 console.warn(
                   `Persisted RPC node "${state.rpcNode}" is no longer supported. Resetting to default.`,
                 )
-                state.rpcNode = rpc_nodes[5]
+                state.rpcNode = rpc_nodes[0]
               }
             }
           }
