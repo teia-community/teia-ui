@@ -12,6 +12,7 @@ import { Menu } from '../icons'
 import { EventIcon } from '@icons'
 import { MainMenu } from './main_menu/MainMenu'
 import { EventBanner } from '@components/banners'
+import { IndexerNotice } from '@components/indexer-notice'
 import RotatingLogo from '@atoms/logo'
 import { HelpLink } from '@components/tour'
 
@@ -161,6 +162,7 @@ export const Header = () => {
   return (
     <>
       <EventBanner />
+      <IndexerNotice />
       <AnimatePresence>{!collapsed && <MainMenu />}</AnimatePresence>
       <header className={`${styles.container}`}>
         <div className={container_classes}>

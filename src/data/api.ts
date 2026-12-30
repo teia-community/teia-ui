@@ -3,7 +3,8 @@ import {
   DAO_TOKEN_DECIMALS,
   CLAIMED_DAO_TOKENS_BIGMAP_ID,
 } from '@constants'
-import axios from 'axios'
+import axios, { AxiosHeaders } from 'axios'
+import { readTzktLevels } from './tzkt'
 
 export const BaseTokenFieldsFragment = `
 fragment baseTokenFields on tokens {
@@ -342,6 +343,7 @@ export async function getTzktData(
     .catch((error) =>
       console.log(`The following TzKT query returned an error: ${url}`, error)
     )
+  if (response) readTzktLevels(response.headers as AxiosHeaders)
 
   if (debug) console.log(`Executed TzKT query: ${url}`)
 
