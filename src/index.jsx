@@ -7,6 +7,7 @@ import {
   CollabDisplay,
   Collaborate,
   CreateCollaboration,
+  CollabsToSign,
 } from '@pages/collaborate'
 import Text from '@pages/text'
 import Calendar from '@pages/calendar'
@@ -237,6 +238,7 @@ const router = createBrowserRouter(
         <Route path="copyrightmarketplace" element={<CopyrightMarketplace />} />
         <Route path="collaborate" element={<Collaborate />}>
           <Route index element={<CollabContractsOverview />} />
+          <Route path="sign" element={<CollabsToSign />} />
           <Route path="create" element={<CreateCollaboration />} />
           <Route
             path="collections"
