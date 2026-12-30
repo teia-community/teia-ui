@@ -44,8 +44,11 @@
 
 .info_attributes {
   color: var(--gray-70);
+  // keep the label whole next to a long value
+  word-break: normal;
   p {
     color: var(--gray-70);
+    overflow-wrap: anywhere;
   }
 }
 .infos_attributes_container {

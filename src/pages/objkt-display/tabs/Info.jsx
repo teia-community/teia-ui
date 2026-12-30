@@ -3,7 +3,12 @@ import { Tags } from '@components/tags'
 import styles from '@style'
 import '../style.css'
 import { HashToURL } from '@utils'
-import { HEN_CONTRACT_FA2, LANGUAGES, LICENSE_TYPES } from '@constants'
+import {
+  CONTENT_WARNINGS_WIKI,
+  HEN_CONTRACT_FA2,
+  LANGUAGES,
+  LICENSE_TYPES,
+} from '@constants'
 import { getWordDate } from '@utils/time'
 import { Line } from '@atoms/line'
 import { useObjktDisplayContext } from '..'
@@ -30,9 +35,12 @@ export const Info = () => {
     ? `https://anaver.se/?gallery=1&loadsingle=1&singlecontract=${HEN_CONTRACT_FA2}&singletokenid=${nft.token_id}&wallet=${viewer_address}&partnerPlatform=teia.art`
     : `https://anaver.se/?gallery=1&loadsingle=1&singlecontract=${HEN_CONTRACT_FA2}&singletokenid=${nft.token_id}&partnerPlatform=teia.art`
   const metadata_ipfs_url = HashToURL(nft.metadata_uri)
-  const rightsUri = nft.rights === 'custom' && nft.right_uri && nft.right_uri.startsWith('ipfs://')
-    ? HashToURL(nft.right_uri)
-    : nft.right_uri
+  const rightsUri =
+    nft.rights === 'custom' &&
+    nft.right_uri &&
+    nft.right_uri.startsWith('ipfs://')
+      ? HashToURL(nft.right_uri)
+      : nft.right_uri
   return (
     <>
       <Container>
@@ -64,14 +72,26 @@ export const Info = () => {
                 value={'Photo Sensitive'}
               />
             )}
-            {nft.isModerated && nft.artist_address === viewer_address && (
-              <Attribute
-                label="Moderation"
-                value={
-                  'The TEIA content moderation team has overridden the NSFW or Photosensitive attributes on this token'
-                }
-              />
-            )}
+            {nft.moderatorWarnings?.length > 0 &&
+              nft.artist_address === viewer_address && (
+                <Attribute
+                  label="Moderation"
+                  value={
+                    <>
+                      The Teia moderators added the{' '}
+                      {nft.moderatorWarnings.join(' and ')} warning, so visitors
+                      can choose what they see.{' '}
+                      <a
+                        href={CONTENT_WARNINGS_WIKI}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Learn more
+                      </a>
+                    </>
+                  }
+                />
+              )}
 
             <div className={styles.info_attributes}>
               Rights:

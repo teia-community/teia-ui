@@ -8,6 +8,7 @@ import {
   METADATA_CONTENT_RATING_MATURE,
 } from '@constants'
 import { fetchObjktDetails } from '@data/api'
+import { moderatorWarnings } from '@data/moderator-warnings'
 import { Loading } from '@atoms/loading'
 import { Page } from '@atoms/layout'
 import { RenderMediaType } from '@components/media-types'
@@ -122,9 +123,10 @@ export const ObjktDisplay = () => {
           objkt.isPhotosensitive = true
         }
 
-        if (isNSFW || isPhotosensitive) {
-          objkt.isModerated = true
-        }
+        objkt.moderatorWarnings = moderatorWarnings(objkt, {
+          nsfwMap,
+          photosensitiveMap,
+        })
 
         objkt.restricted = walletBlockMap.get(objkt.artist_address) === 1
         objkt.underReview = underReviewMap.get(objkt.artist_address) === 1
