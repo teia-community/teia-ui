@@ -211,7 +211,7 @@ export default function CalendarEventCard({
                   key={`co-${co.address}`}
                   to={
                     co.name
-                      ? `/collab/${co.name}`
+                      ? `/collab/${encodeURIComponent(co.name)}`
                       : `${PATH.COLLAB}/${co.address}`
                   }
                   className={styles.card_related_link}
