@@ -1,6 +1,5 @@
 local _M = {}
 local cjson = require "cjson"
-local ustring = require "ustring"
 local str = require "resty.string"
 local hmac = require "hmac"
 
@@ -57,6 +56,14 @@ function _M.getImgproxyURL(input)
     return input
 end
 
+-- Only files on IPFS are signed: a profile picture can be any address.
+function _M.getSignedURL(options, source)
+    if ngx.re.find(source, '^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{58,})(/[^?#@]*)?$', 'jo')
+        and not source:find('..', 1, true) then
+        return _M.getImgproxyURL(options .. '/plain/' .. source)
+    end
+end
+
 function _M.findProfileDetails(search)
     local res = ngx.location.capture('/teztok/', {
         method = ngx.HTTP_POST,
@@ -106,18 +113,17 @@ function _M.injectOpenGraphTags(body, info)
     local image
 
     if info['type'] == 'profile' then
-        local image_info = _M.getInfoForCID(source)
-        local content_type = image_info['Content-Type'] or ''
-        image = _M.getImgproxyURL('/rs:fit:640:0:false/format:webp/plain/' .. source)
+        image = _M.getSignedURL('/rs:fit:640:0:false/format:webp', source)
+        local content_type = image and _M.getInfoForCID(source)['Content-Type']
         if content_type == 'video/mp4' or content_type == 'image/gif' then
-            image = _M.getImgproxyURL('/rs:fit:320:0:false/format:gif/plain/' .. source)
+            image = _M.getSignedURL('/rs:fit:320:0:false/format:gif', source)
         end
     else
         if info['preview_uri'] ~= ngx.null then
             image = IMGPROXY_URL .. info['preview_uri']
         end
         if info['mime_type'] ~= ngx.null and (info['mime_type'] == 'video/mp4' or info['mime_type'] == 'image/gif') then
-            image = _M.getImgproxyURL('/rs:fit:320:0:false/format:gif/plain/' .. source)
+            image = _M.getSignedURL('/rs:fit:320:0:false/format:gif', source)
         end
     end
 
@@ -157,9 +163,10 @@ function _M.injectOpenGraphTags(body, info)
     end
     
     openGraphTags = ngx.re.gsub(openGraphTags, 'ipfs://', IPFS_GATEWAY)
-    local ok, content = pcall(ustring.gsub, body, '<head>', '<head>' .. openGraphTags)
-    if ok and content then
-        return content
+    -- Not gsub: a % in a name or description is special in its replacement
+    local _, head = body:find('<head>', 1, true)
+    if head then
+        return body:sub(1, head) .. openGraphTags .. body:sub(head + 1)
     end
     return body
 end
