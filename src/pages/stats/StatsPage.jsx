@@ -3,6 +3,7 @@ import classnames from 'classnames'
 import SalesSection from './SalesSection'
 import MintsSection from './MintsSection'
 import MarketplaceSection from './MarketplaceSection'
+import YearsSection from './YearsSection'
 import OverviewSection from './OverviewSection'
 import ChannelStatsSection from './ChannelStatsSection'
 import PollStatsSection from './PollStatsSection'
@@ -13,6 +14,7 @@ const TABS = [
   { key: 'sales', label: 'Sales' },
   { key: 'mints', label: 'Minting' },
   { key: 'marketplace', label: 'Marketplace' },
+  { key: 'years', label: 'Per year' },
   { key: 'messaging', label: 'Messaging' },
   { key: 'channels', label: 'Channels & DMs' },
   { key: 'poll', label: 'Poll comments' },
@@ -50,6 +52,7 @@ export default function StatsPage() {
         {tab === 'sales' && <SalesSection />}
         {tab === 'mints' && <MintsSection />}
         {tab === 'marketplace' && <MarketplaceSection />}
+        {tab === 'years' && <YearsSection />}
         {tab === 'messaging' && <OverviewSection />}
         {tab === 'channels' && <ChannelStatsSection />}
         {tab === 'poll' && <PollStatsSection />}
