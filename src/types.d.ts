@@ -218,7 +218,8 @@ export interface TxWithIndex extends Tx {
 export type NFTFiltered = {
   isNSFW?: boolean
   isPhotosensitive?: boolean
-  isModerated?: boolean
+  /** Content warnings the moderators added. */
+  moderatorWarnings?: ('NSFW' | 'photosensitive')[]
 }
 
 export type NFT = NFTBase &

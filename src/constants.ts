@@ -566,6 +566,8 @@ export const LANGUAGES_OPTIONS = Object.keys(LANGUAGES).map((k) => {
 
 export const METADATA_CONTENT_RATING_MATURE = 'mature'
 export const METADATA_ACCESSIBILITY_HAZARDS_PHOTOSENS = 'flashing'
+export const CONTENT_WARNINGS_WIKI =
+  'https://github.com/teia-community/teia-docs/wiki/Accessibility-Filters'
 
 //- Collab
 

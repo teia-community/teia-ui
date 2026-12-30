@@ -34,6 +34,8 @@ interface LocalSettingsState {
   backupNoticeDismissed: boolean
   /** The notice about old hicetnunc swaps on the own profile was closed. */
   v1SwapsNoticeDismissed: boolean
+  /** Own works whose content warning from the moderators was noticed. */
+  seenModeratorWarnings: string[]
   nsfwFriendly: boolean
   photosensitiveFriendly: boolean
   showBakerOnProfile: boolean
@@ -69,6 +71,7 @@ interface LocalSettingsState {
   setHasSeenBanner: (seen: boolean) => void
   setBackupNoticeDismissed: (dismissed: boolean) => void
   setV1SwapsNoticeDismissed: (dismissed: boolean) => void
+  setSeenModeratorWarnings: (token_ids: string[]) => void
   setZen: (zen: boolean) => void
   theme: Theme
   themeDark: Theme
@@ -100,6 +103,7 @@ const defaultValues = {
   has_seen_banner: false,
   backupNoticeDismissed: false,
   v1SwapsNoticeDismissed: false,
+  seenModeratorWarnings: [] as string[],
   messageNotifications: true,
   // Nothing is watched until the viewer asks for it.
   feedNotifications: {} as Record<string, boolean>,
@@ -117,6 +121,8 @@ export const useLocalSettings = createWithEqualityFn<LocalSettingsState>()(
           set({ backupNoticeDismissed }),
         setV1SwapsNoticeDismissed: (v1SwapsNoticeDismissed) =>
           set({ v1SwapsNoticeDismissed }),
+        setSeenModeratorWarnings: (seenModeratorWarnings) =>
+          set({ seenModeratorWarnings }),
         setMessageNotifications: (messageNotifications) =>
           set({ messageNotifications }),
         setFeedNotification: (feed, on) =>

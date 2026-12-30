@@ -11,6 +11,7 @@ import TokenCollection from '@atoms/token-collection'
 import Filters, { FILTERS_TEXT, VIEW_MODE_STEP } from './filters'
 import Tour from '@components/tour'
 import { BackupNotice } from '@components/backup-notice'
+import { ModerationNotice } from '@components/moderation-notice'
 import { V1SwapsNotice } from '@pages/v1-swaps/V1SwapsNotice'
 
 import { useOutletContext } from 'react-router'
@@ -44,6 +45,7 @@ export default function Creations() {
   return (
     <>
       <Tour name="creations" steps={TOUR} />
+      <ModerationNotice address={address} />
       <BackupNotice address={address} title="Are your OBJKTs backed up?" />
       <V1SwapsNotice address={address} />
       <Filters
