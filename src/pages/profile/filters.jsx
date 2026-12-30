@@ -1,5 +1,4 @@
 import { Button } from '@atoms/button'
-import { Container } from '@atoms/layout'
 import styles from '@style'
 
 // Tour steps shared by the Creations, Collection and Collabs tabs.
@@ -30,7 +29,7 @@ function FilterButton({ type, children, isActive, onClick }) {
 
 export default function Filters({ onChange, filter, items = [] }) {
   return (
-    <Container>
+    <div className={styles.filters_bar}>
       <div
         data-tour="filters"
         style={{ display: 'flex', width: 'fit-content', marginLeft: 'auto' }}
@@ -45,6 +44,6 @@ export default function Filters({ onChange, filter, items = [] }) {
           />
         ))}
       </div>
-    </Container>
+    </div>
   )
 }
