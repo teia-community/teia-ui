@@ -216,6 +216,19 @@ export default function ChannelView() {
 
   const isCreator = address && address === channel.creator
   const channelName = channel.metadata?.name || `Channel #${channelId}`
+  // The creator picks the name of a DM, so say who is really in it
+  const dmWith =
+    channel.metadata?.kind === 'dm' &&
+    stackAddrs
+      .filter((a) => a !== address)
+      .map((a) => users[a]?.alias || walletPreview(a))
+      .join(', ')
+  const subtitle = [
+    dmWith && `Direct message with ${dmWith}`,
+    channel.metadata?.description,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <Page title={channelName}>
@@ -245,10 +258,8 @@ export default function ChannelView() {
             )}
             <span className={styles.channelHeaderText}>
               <span className={styles.channelHeaderNames}>{channelName}</span>
-              {channel.metadata?.description && (
-                <span className={styles.channelHeaderSub}>
-                  {channel.metadata.description}
-                </span>
+              {subtitle && (
+                <span className={styles.channelHeaderSub}>{subtitle}</span>
               )}
             </span>
           </button>

@@ -15,6 +15,7 @@ import Tour from '@components/tour'
 import Button from '@atoms/button/Button'
 import { Warning } from './warning'
 import { useLocalSettings } from '@context/localSettingsStore'
+import { text } from '@utils/documents.mjs'
 import { useUserCommentCount } from '@data/messaging/token-comments'
 import { createWithEqualityFn } from 'zustand/traditional'
 import { subscribeWithSelector } from 'zustand/middleware'
@@ -46,9 +47,8 @@ async function fetchUserInfo(addressOrSubjkt, type = 'user_address') {
 
   user.address = holder.user_address
 
-  if (get(holder, 'metadata.data.description')) {
-    user.description = get(holder, 'metadata.data.description')
-  }
+  const description = text(get(holder, 'metadata.data.description'))
+  if (description) user.description = description
 
   if (get(holder, 'metadata.data.identicon')) {
     user.identicon = get(holder, 'metadata.data.identicon')

@@ -15,10 +15,10 @@ import { bytesToString } from '@taquito/utils'
 import { TOKEN_COMMENTS_CONTRACT } from '@constants'
 import { fetchAllEvents, fetchBigMapValue, fetchBigMapValuesBulk } from './api'
 import { fetchMsgIpfsJson } from './ipfs'
+import { postDocument } from '@utils/documents.mjs'
 import { fetchGraphQL } from '@data/api'
 import type {
   TokenComment,
-  TokenCommentPayload,
   TokenCommentPostedEvent,
   TokenCommentVersion,
   TzktEvent,
@@ -52,15 +52,15 @@ async function parseComment(
   const p = event.payload
   const raw = decodeBytes(row.content)
   const isIpfs = raw.startsWith('ipfs://')
-  let parsed: TokenCommentPayload | null = null
+  let parsed: ReturnType<typeof postDocument> = null
 
   try {
     if (isIpfs) {
-      const json = await fetchMsgIpfsJson<TokenCommentPayload>(raw)
-      if (json.type === 'teia-token-comment') parsed = json
+      const json = await fetchMsgIpfsJson<unknown>(raw)
+      parsed = postDocument(json, 'teia-token-comment')
     } else if (raw) {
       const json = JSON.parse(raw)
-      if (json.type === 'teia-token-comment') parsed = json
+      parsed = postDocument(json, 'teia-token-comment')
     }
   } catch (e) {
     console.warn(`Failed to parse token comment #${p.comment_id}:`, e)
@@ -299,11 +299,11 @@ export function useCommentHistory(
           let content = raw
           try {
             if (isIpfs) {
-              const json = await fetchMsgIpfsJson<TokenCommentPayload>(raw)
-              if (json.type === 'teia-token-comment') content = json.content
+              const json = await fetchMsgIpfsJson<unknown>(raw)
+              content = postDocument(json, 'teia-token-comment')?.content ?? raw
             } else if (raw) {
               const json = JSON.parse(raw)
-              if (json.type === 'teia-token-comment') content = json.content
+              content = postDocument(json, 'teia-token-comment')?.content ?? raw
             }
           } catch (e) {
             console.warn(

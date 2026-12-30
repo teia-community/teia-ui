@@ -8,6 +8,7 @@ import styles from '@style'
 import { Identicon } from '@atoms/identicons'
 import { Line } from '@atoms/line'
 import { gql } from 'graphql-request'
+import { text } from '@utils/documents.mjs'
 function SubjktsSearchResults() {
   const [searchParams] = useSearchParams()
   const searchTerm = searchParams.get('term') || ''
@@ -70,7 +71,7 @@ function SubjktsSearchResults() {
               <p className={styles.user}>{name}</p>
             </Link>{' '}
             <p className={styles.description}>
-              {get(metadata, 'data.description')}
+              {text(get(metadata, 'data.description'))}
             </p>
           </div>
           <Line key={`${name}-line`} />

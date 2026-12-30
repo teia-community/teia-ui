@@ -16,10 +16,10 @@ import {
   fetchBigMapValuesBulk,
 } from './api'
 import { fetchMsgIpfsJson } from './ipfs'
+import { postDocument } from '@utils/documents.mjs'
 import { fetchGraphQL } from '@data/api'
 import type {
   CommentPostedEvent,
-  CommentPayload,
   CommentVersion,
   PollComment,
   TzktEvent,
@@ -52,15 +52,15 @@ async function parseComment(
   const p = event.payload
   const raw = decodeBytes(row.content)
   const isIpfs = raw.startsWith('ipfs://')
-  let parsed: CommentPayload | null = null
+  let parsed: ReturnType<typeof postDocument> = null
 
   try {
     if (isIpfs) {
-      const json = await fetchMsgIpfsJson<CommentPayload>(raw)
-      if (json.type === 'teia-poll-comment') parsed = json
+      const json = await fetchMsgIpfsJson<unknown>(raw)
+      parsed = postDocument(json, 'teia-poll-comment')
     } else if (raw) {
       const json = JSON.parse(raw)
-      if (json.type === 'teia-poll-comment') parsed = json
+      parsed = postDocument(json, 'teia-poll-comment')
     }
   } catch (e) {
     console.warn(`Failed to parse comment #${p.comment_id}:`, e)
@@ -168,11 +168,11 @@ export function useCommentHistory(
           let content = raw
           try {
             if (isIpfs) {
-              const json = await fetchMsgIpfsJson<CommentPayload>(raw)
-              if (json.type === 'teia-poll-comment') content = json.content
+              const json = await fetchMsgIpfsJson<unknown>(raw)
+              content = postDocument(json, 'teia-poll-comment')?.content ?? raw
             } else if (raw) {
               const json = JSON.parse(raw)
-              if (json.type === 'teia-poll-comment') content = json.content
+              content = postDocument(json, 'teia-poll-comment')?.content ?? raw
             }
           } catch (e) {
             console.warn(

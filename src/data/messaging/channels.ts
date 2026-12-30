@@ -15,6 +15,7 @@ import {
   fetchBigMapValuesBulk,
 } from './api'
 import { fetchMsgIpfsJson } from './ipfs'
+import { channelDocument, postDocument } from '@utils/documents.mjs'
 import type {
   ChannelCreatedEvent,
   ChannelConfiguredEvent,
@@ -24,7 +25,6 @@ import type {
   MessagePostedEvent,
   MessageDeletedEvent,
   ChannelMetadata,
-  ChannelMessagePayload,
   ChannelAccessMode,
   ChannelMessageVersion,
   MessageBigmapRow,
@@ -99,6 +99,23 @@ export function dmParticipants(
   return peer && peer !== creator ? [creator, peer] : null
 }
 
+/**
+ * Who is in a DM comes from the chain: its document is whatever the creator
+ * wrote. One that is not a closed channel between two people is a channel.
+ */
+function checkDm(
+  metadata: ChannelMetadata,
+  creator: string,
+  admins: Set<string> | undefined,
+  accessMode: ChannelAccessMode
+): ChannelMetadata {
+  if (metadata.kind !== 'dm') return metadata
+  const others = [...(admins ?? [])].filter((a) => a !== creator)
+  return accessMode === 'closed' && others.length <= 1
+    ? { ...metadata, participants: [creator, ...others] }
+    : { ...metadata, kind: 'channel', participants: undefined }
+}
+
 function dmMetadata(participants: [string, string]): ChannelMetadata {
   return {
     type: 'teia-channel',
@@ -116,16 +133,10 @@ async function fetchMetadata(
 ): Promise<ChannelMetadata> {
   if (uri.startsWith('ipfs://')) {
     try {
-      const fetched = await fetchMsgIpfsJson<Partial<ChannelMetadata>>(uri)
-      return {
-        type: 'teia-channel',
-        version: 1,
-        kind: fetched.kind ?? 'channel',
-        name: fetched.name ?? `Channel #${channelId}`,
-        description: fetched.description ?? '',
-        image: fetched.image,
-        participants: fetched.participants,
-      }
+      return channelDocument(
+        await fetchMsgIpfsJson(uri),
+        channelId
+      ) as ChannelMetadata
     } catch (e) {
       console.warn(`Failed to fetch metadata for channel #${channelId}:`, e)
       // Not cached, so a later list retries it.
@@ -148,15 +159,15 @@ async function parseMessage(
   const p = event.payload
   const raw = decodeBytes(row.content)
   const isIpfs = raw.startsWith('ipfs://')
-  let parsed: ChannelMessagePayload | null = null
+  let parsed: ReturnType<typeof postDocument> = null
 
   try {
     if (isIpfs) {
-      const json = await fetchMsgIpfsJson<ChannelMessagePayload>(raw)
-      if (json.type === 'teia-channel-message') parsed = json
+      const json = await fetchMsgIpfsJson<unknown>(raw)
+      parsed = postDocument(json, 'teia-channel-message')
     } else if (raw) {
       const json = JSON.parse(raw)
-      if (json.type === 'teia-channel-message') parsed = json
+      parsed = postDocument(json, 'teia-channel-message')
     }
   } catch (e) {
     console.warn(`Failed to parse message #${p.message_id}:`, e)
@@ -357,7 +368,12 @@ export function useMyInbox(viewerAddress: string | undefined) {
           )
           const metadata = dm
             ? dmMetadata(dm)
-            : await resolveMetadata(metadataUri, p.channel_id)
+            : checkDm(
+                await resolveMetadata(metadataUri, p.channel_id),
+                p.creator,
+                adminsByChannel[p.channel_id],
+                accessMode
+              )
           return {
             id: p.channel_id,
             creator: p.creator,
@@ -606,11 +622,11 @@ export function useMessageHistory(
           let content = raw
           try {
             if (isIpfs) {
-              const json = await fetchMsgIpfsJson<ChannelMessagePayload>(raw)
-              if (json.type === 'teia-channel-message') content = json.content
+              const json = await fetchMsgIpfsJson<unknown>(raw)
+              content = postDocument(json, 'teia-channel-message')?.content ?? raw
             } else if (raw) {
               const json = JSON.parse(raw)
-              if (json.type === 'teia-channel-message') content = json.content
+              content = postDocument(json, 'teia-channel-message')?.content ?? raw
             }
           } catch (e) {
             console.warn(

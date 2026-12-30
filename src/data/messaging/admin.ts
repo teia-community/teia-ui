@@ -10,6 +10,7 @@ import {
 } from '@constants'
 import { fetchEventsPage, fetchBigMapValuesBulk } from './api'
 import { fetchMsgIpfsJson } from './ipfs'
+import { channelDocument, postDocument } from '@utils/documents.mjs'
 import type { ChannelAccessMode, TokenEmbed } from './channel-types'
 
 const TZKT_API = import.meta.env.VITE_TZKT_API
@@ -52,19 +53,11 @@ async function decodeContent(
   const raw = decodeBytes(hex)
   try {
     if (raw.startsWith('ipfs://')) {
-      const json = await fetchMsgIpfsJson<{
-        type?: string
-        content?: string
-        embeds?: TokenEmbed[]
-      }>(raw)
-      if (json.type === expectedType) {
-        return { content: json.content ?? '', embeds: json.embeds ?? [] }
-      }
+      const post = postDocument(await fetchMsgIpfsJson(raw), expectedType)
+      if (post) return post
     } else if (raw) {
-      const json = JSON.parse(raw)
-      if (json.type === expectedType) {
-        return { content: json.content ?? '', embeds: json.embeds ?? [] }
-      }
+      const post = postDocument(JSON.parse(raw), expectedType)
+      if (post) return post
     }
   } catch {
     // fall through to raw
@@ -292,8 +285,7 @@ async function resolveChannelName(
   const uri = decodeBytes(metadataHex)
   if (uri.startsWith('ipfs://')) {
     try {
-      const json = await fetchMsgIpfsJson<{ name?: string }>(uri)
-      if (json.name) return json.name
+      return channelDocument(await fetchMsgIpfsJson(uri), channelId).name
     } catch {
       // fall through
     }
