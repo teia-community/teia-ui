@@ -391,6 +391,13 @@ export const COVER_COMPRESSOR_OPTIONS = {
   maxHeight: 1024,
 }
 
+// Covers, channel and event images
+export const MESSAGE_IMAGE_COMPRESSOR_OPTIONS = {
+  quality: 0.85,
+  maxWidth: 1600,
+  maxHeight: 1600,
+}
+
 export const THUMBNAIL_COMPRESSOR_OPTIONS = {
   quality: 0.85,
   maxWidth: 350,
