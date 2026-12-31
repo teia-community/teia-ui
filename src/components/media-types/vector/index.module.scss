@@ -39,4 +39,23 @@
     height: 100%;
     border: none;
   }
+
+  // takes the shape of the SVG instead of a square
+  &.sized {
+    width: min(100%, 75vh * var(--ratio));
+    aspect-ratio: var(--ratio);
+
+    &:after {
+      display: none;
+    }
+  }
+
+  // often text, so readable is better than all of it on one screen
+  &.sized.tall {
+    width: min(100%, max(75vh * var(--ratio), min(var(--width), 800px)));
+  }
+}
+
+:fullscreen .container.sized.sized {
+  width: min(100vw, 90vh * var(--ratio));
 }
