@@ -11,6 +11,10 @@
   height: auto;
   max-height: $max-token-height;
   margin: 0 auto;
+
+  &.display {
+    max-height: $display-height;
+  }
 }
 
 .notice {

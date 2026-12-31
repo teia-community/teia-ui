@@ -26,6 +26,10 @@
   display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);
+
+  @include respond-to('tablet') {
+    height: $display-height;
+  }
 }
 
 .previous_page {

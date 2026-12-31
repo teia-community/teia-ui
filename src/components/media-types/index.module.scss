@@ -7,7 +7,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  max-height: calc($max-token-height + 20vh);
+  max-height: calc($display-height + 20vh);
 
   &:has(> [data-tall]) {
     max-height: none;

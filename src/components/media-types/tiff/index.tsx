@@ -109,7 +109,7 @@ export const TiffComponent = ({
     <div className={styles.container} ref={holderRef}>
       <canvas
         ref={canvasRef}
-        className={styles.canvas}
+        className={`${styles.canvas} ${displayView ? styles.display : ''}`}
         aria-label={nft?.name || `OBJKT ${nft?.token_id}`}
         style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}
       />

@@ -1,5 +1,6 @@
 @import '@styles/layout.scss';
 @import '@styles/mixins.scss';
+@import '@styles/variables.scss';
 
 // .html {
 //   @include embedObjktViewSizes;
@@ -16,6 +17,10 @@
   min-height: 60vh !important;
   height: auto;
   background-color: black;
+
+  &.display {
+    max-height: $display-height;
+  }
 
   &:after {
     content: '';
