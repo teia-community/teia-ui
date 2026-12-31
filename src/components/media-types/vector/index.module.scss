@@ -39,4 +39,18 @@
     height: 100%;
     border: none;
   }
+
+  // takes the shape of the SVG instead of a square
+  &.sized {
+    width: min(100%, 75vh * var(--ratio));
+    aspect-ratio: var(--ratio);
+
+    &:after {
+      display: none;
+    }
+  }
+}
+
+:fullscreen .container.sized {
+  width: min(100vw, 90vh * var(--ratio));
 }

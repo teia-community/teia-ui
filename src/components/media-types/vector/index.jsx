@@ -2,6 +2,7 @@ import classnames from 'classnames'
 import styles from '@style'
 import './index.css'
 import { useUserStore } from '@context/userStore'
+import { useFit } from './useFit'
 
 /**
  * @param {import("@types").MediaTypeProps} renderOptions - Th options for the media renderer
@@ -13,10 +14,12 @@ export const VectorComponent = ({
   nft,
 }) => {
   const address = useUserStore((st) => st.address)
+  const { box, size, style } = useFit(previewUri || artifactUri)
   const classes = classnames({
     [styles.container]: true,
     [styles.interactive]: displayView,
     [styles.display]: displayView,
+    [styles.sized]: displayView && size,
   })
 
   let _viewer_ = false
@@ -35,8 +38,13 @@ export const VectorComponent = ({
     : `${artifactUri}?creator=${nft.artist_address}&viewer=${_viewer_}&objkt=${_objkt_}`
 
   return displayView ? (
-    <div className={classes}>
+    <div
+      ref={box}
+      className={classes}
+      style={size && { '--ratio': size.width / size.height }}
+    >
       <iframe
+        style={style}
         title={`SVG object ${nft.token_id}`}
         src={path}
         sandbox="allow-scripts"
@@ -44,8 +52,9 @@ export const VectorComponent = ({
       />
     </div>
   ) : (
-    <div className={`${classes} vector-container`}>
+    <div ref={box} className={`${classes} vector-container`}>
       <iframe
+        style={style}
         className={`${styles.vector} vector`}
         title={`SVG object ${nft.token_id}`}
         src={path}
