@@ -96,7 +96,7 @@
 
 .container {
   img {
-    max-height: calc($max-token-height - 20vh);
+    max-height: calc($display-height - 20vh);
   }
 
   span > div {

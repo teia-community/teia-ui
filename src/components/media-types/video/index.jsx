@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { iOS } from '@utils/os'
 import styles from '@style'
 import ImageComponent from '../image/index'
@@ -17,6 +17,7 @@ export const VideoComponent = ({
   forceVideo: force,
 }) => {
   const domElement = useRef()
+  const [aspectRatio, setAspectRatio] = useState()
 
   useEffect(() => {
     if (!displayView) {
@@ -66,6 +67,13 @@ export const VideoComponent = ({
         controls={displayView}
         src={previewUri ? previewUri : artifactUri}
         poster={displayUri}
+        // without this a missing poster makes the player 150px high
+        style={{ aspectRatio }}
+        onLoadedMetadata={({ target: { videoWidth, videoHeight } }) => {
+          if (videoWidth && videoHeight) {
+            setAspectRatio(`${videoWidth} / ${videoHeight}`)
+          }
+        }}
         title={`video object ${nft.token_id}`}
       />
     )

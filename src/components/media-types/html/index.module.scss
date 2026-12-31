@@ -1,8 +1,14 @@
 @import '@styles/layout.scss';
 @import '@styles/mixins.scss';
+@import '@styles/variables.scss';
 
 .html {
   @include embedObjktViewSizes;
+
+  @include respond-to('desktop') {
+    width: min($display-height, 100vw - 30px, var(--max-width-internal));
+    height: min($display-height, 100vw - 30px, var(--max-width-internal));
+  }
 }
 
 .container {

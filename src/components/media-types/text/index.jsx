@@ -55,7 +55,10 @@ export const TXT = ({
   }, [artifactUri, previewUri, displayView, displayUri, nft])
 
   return (
-    <div ref={htmlRef} className={styles.container}>
+    <div
+      ref={htmlRef}
+      className={`${styles.container} ${displayView ? styles.display : ''}`}
+    >
       <div className={styles.preview}>
         {!displayView && previewUri ? (
           <img
