@@ -8,6 +8,10 @@
   justify-content: center;
   align-items: center;
   max-height: calc($max-token-height + 20vh);
+
+  &:has(> [data-tall]) {
+    max-height: none;
+  }
 }
 
 .anaverse_view {

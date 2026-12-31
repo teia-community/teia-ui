@@ -15,11 +15,13 @@ export const VectorComponent = ({
 }) => {
   const address = useUserStore((st) => st.address)
   const { box, size, style } = useFit(previewUri || artifactUri)
+  const tall = displayView && size && size.width < size.height
   const classes = classnames({
     [styles.container]: true,
     [styles.interactive]: displayView,
     [styles.display]: displayView,
     [styles.sized]: displayView && size,
+    [styles.tall]: tall,
   })
 
   let _viewer_ = false
@@ -41,7 +43,13 @@ export const VectorComponent = ({
     <div
       ref={box}
       className={classes}
-      style={size && { '--ratio': size.width / size.height }}
+      data-tall={tall || undefined}
+      style={
+        size && {
+          '--ratio': size.width / size.height,
+          '--width': `${size.width}px`,
+        }
+      }
     >
       <iframe
         style={style}
