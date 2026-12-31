@@ -50,6 +50,13 @@
   background-color: var(--text-color);
   color: var(--background-color);
   border-bottom-right-radius: 2px;
+
+  // the global selection colors match this bubble, so swap them
+  &::selection,
+  *::selection {
+    background: var(--background-color);
+    color: var(--text-color);
+  }
 }
 
 .bubbleSender {
